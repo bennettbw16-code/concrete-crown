@@ -157,6 +157,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: 1px; font-weight: 400;
 .court:hover { transform: scale(1.02); }
 .court-link { cursor: pointer; outline: 2px solid transparent; transition: transform .2s, outline-color .2s; }
 .court-link:hover { outline-color: #e53935; }
+.roof-link:hover { outline-color: #ff9a5a; }
+.roof-badge { background: #ff9a5a; color: #2a1f3d; }
 .court-badge { position: absolute; top: 14px; left: 14px; background: #e53935; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
 .court-1 { background: repeating-linear-gradient(45deg, #333 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, #333 0 2px, transparent 2px 22px), linear-gradient(160deg, #3a4a5a, #1b232b); }
 .court-2 { background: linear-gradient(180deg, #ff9a5a 0%, #b5468b 55%, #2a1f3d 100%); }
@@ -226,3 +228,14 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: 1px; font-weight: 400;
   .bounce { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* music toggle (added to every page's header by music.js) */
+.music-btn { background: transparent; color: var(--muted); border: 1px solid #3a3a3a; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .75rem; font-weight: 800; cursor: pointer; white-space: nowrap; margin-left: 12px; }
+.music-btn:hover { color: var(--text); border-color: var(--orange); }
+.music-btn[aria-pressed="true"] { color: var(--orange); border-color: rgba(255,107,26,.5); }
+.koc-top { gap: 10px; }
+.koc-top .music-btn { margin-left: auto; }
+.koc-top .online, .koc-top .mode-tag { margin-left: 0; }
+.nav .nav-links { margin-left: auto; }
+.nav .music-btn { order: 3; margin-left: 16px; }
+.nav .nav-toggle { order: 4; margin-left: 10px; }

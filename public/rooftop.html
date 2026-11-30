@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Rooftop 9 — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="rooftop.css">
+</head>
+<body class="koc roof-page">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">Rooftop 9</span>
+  </header>
+
+  <!-- PICK AN OPPONENT -->
+  <section class="screen" id="lobby" hidden>
+    <h1 class="screen-title">Rooftop 9</h1>
+    <p class="screen-sub">Nine stories up. No fence. The wind plays too.</p>
+    <div class="cage-rules roof-rules">
+      <div><b>Wind</b><span>Gusts move the green zone on your shot meter — watch the windsock and hold longer or shorter. It shifts every possession.</span></div>
+      <div><b>The edge</b><span>No fence up here. A loose ball that rolls off the roof is a turnover — whoever touched it last loses it.</span></div>
+      <div><b>It carries</b><span>The wind pushes loose balls toward the edge. Chase down every rebound.</span></div>
+      <div><b>Bent shots</b><span>You'll see the wind bend the ball in the air.</span></div>
+      <div><b>Take it back</b><span>Normal rules otherwise: clear it past the arc after a stop.</span></div>
+      <div><b>First to 11</b><span>Inside the arc 1, outside 2.</span></div>
+    </div>
+    <label class="name-line">Your name <input id="name" maxlength="16" autocomplete="off" placeholder="Your name"></label>
+    <h2 class="pick-title">Pick who you're stepping in with</h2>
+    <ol class="route opp-list" id="opps"></ol>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game-screen" id="game" hidden>
+    <div class="court-wrap">
+      <div class="hud">
+        <div class="hud-side"><span class="hud-name" id="name0">—</span><span class="hud-score" id="score0">0</span></div>
+        <div class="hud-mid">ROOFTOP 9<br>FIRST TO 11</div>
+        <div class="hud-side right"><span class="hud-score" id="score1">0</span><span class="hud-name" id="name1">—</span></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="court"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div class="result-actions">
+            <button class="btn" id="rematch">Run it back</button>
+            <button class="btn btn-ghost" id="to-lobby">Pick another opponent</button>
+          </div>
+        </div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold Space, release in the green (it moves with the wind) · <b>Steal</b> E</p>
+      <p class="quit-row"><button class="btn btn-ghost btn-small" id="quit">Head downstairs</button></p>
+    </div>
+  </section>
+
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="controls.js"></script>
+  <script src="ai.js"></script>
+  <script src="rooftop.js"></script>
+  <script src="music.js"></script>
+  <script>CCMusic.init("rooftop");</script>
+</body>
+</html>

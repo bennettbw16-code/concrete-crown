@@ -13,6 +13,7 @@
     GREEN: [0.43, 0.57],         // green release window, centered
     ORANGE: 0.12,                // orange band on each side of the green
     PERFECT: 0.5,                // dead center = perfect release
+    WIND_SHIFT: 0.11,            // Rooftop: a full-strength gust moves the green zone this far up/down the meter
   };
   const TICK_MS = 1000 / 30;
   const SPEED = 5, HANDLER_SPEED = 4.4;
@@ -34,6 +35,8 @@
     exact: 0,             // 0 = first to winScore; otherwise you must hit exactly this score (21)
     bustTo: 11,           // go over `exact` and you drop back to this
     freeThrows: 0,        // after a made basket, shoot up to this many free throws (1 point each)
+    wind: false,          // Rooftop: gusts shift the green zone and push shots and loose balls around
+    edge: false,          // Rooftop: no fence — a loose ball that rolls off the roof is a turnover
   };
 
   // opts: { names:[...], winScore, firstBall (index), countdownMs, mods:[{speed, steal, shove}], rules, now, emit(evt) }
@@ -64,6 +67,7 @@
       phaseUntil: 0,
       winner: null,
       ft: null,
+      wind: 0,              // -1 (strong headwind: release earlier) .. 1 (tailwind: hold longer)
     };
     resetPossession(m, opts.firstBall ?? 1, opts.now ?? Date.now(), opts.countdownMs ?? 3000, "countdown");
     return m;
@@ -72,6 +76,16 @@
   const others = (m, i) => [...Array(m.n).keys()].filter((j) => j !== i);
   const nearest = (m, i) => others(m, i).sort((a, b) => dist(m.pos[i], m.pos[a]) - dist(m.pos[i], m.pos[b]))[0];
   const nextPlayer = (m, i) => (i + 1) % m.n;
+
+  // Rooftop: a new gust. Shown to players as a direction and a strength from 0 to 4.
+  function newGust(m, announce = true) {
+    if (!m.rules.wind) return;
+    const old = m.wind;
+    m.wind = Math.round((Math.random() * 2 - 1) * 4) / 4;
+    if (announce && Math.abs(m.wind - old) >= 0.5) m.emit({ type: "msg", text: `🌬 Wind shifts: ${windLabel(m.wind)}`, kind: "info" });
+  }
+  const windLabel = (w) => (w === 0 ? "calm" : `${w < 0 ? "⬇ hold shorter" : "⬆ hold longer"} (${Math.abs(w * 4)})`);
+  const windCenter = (m) => CFG.PERFECT + (m.rules.wind ? m.wind * CFG.WIND_SHIFT : 0);
 
   function resetPossession(m, offense, now, freezeMs = 900, phase = "check") {
     m.pos[offense] = { ...CHECK };
@@ -83,6 +97,7 @@
     m.charging = m.charging.map(() => null);
     m.clock = m.rules.shotClockMs;
     m.ft = null;
+    newGust(m, phase !== "countdown");
     m.phase = phase;
     m.phaseUntil = now + freezeMs;
   }
@@ -128,7 +143,7 @@
   const looseBall = (m, x, y, vx, vy) => { m.ball = { state: "loose", x, y, vx, vy, owner: null }; };
   const offTheRim = (m) => {
     const ang = Math.PI / 6 + Math.random() * (Math.PI * 2 / 3); // bounce out toward the court
-    const sp = m.rules.roughRim ? 6 + Math.random() * 5 : 5 + Math.random() * 4; // rough rims kick it farther
+    const sp = m.rules.roughRim || m.rules.edge ? 6 + Math.random() * 5 : 5 + Math.random() * 4; // rough rims (and rooftop rims) kick it farther
     looseBall(m, CFG.HOOP.x, CFG.HOOP.y + 12, Math.cos(ang) * sp, Math.sin(ang) * sp);
   };
 
@@ -145,11 +160,12 @@
   }
 
   // the meter's verdict on a release
-  function releaseQuality(v) {
-    if (Math.abs(v - CFG.PERFECT) < 0.015) return { label: "PERFECT release", q: "perfect" };
-    if (v >= CFG.GREEN[0] && v <= CFG.GREEN[1]) return { label: "Good release", q: "green" };
-    if (v >= CFG.GREEN[0] - CFG.ORANGE && v <= CFG.GREEN[1] + CFG.ORANGE) return { label: v < CFG.GREEN[0] ? "Early" : "Late", q: "orange" };
-    return { label: v < CFG.GREEN[0] ? "Way early" : "Way late", q: "red" };
+  function releaseQuality(v, center = CFG.PERFECT) {
+    const off = center - CFG.PERFECT, g0 = CFG.GREEN[0] + off, g1 = CFG.GREEN[1] + off;
+    if (Math.abs(v - center) < 0.015) return { label: "PERFECT release", q: "perfect" };
+    if (v >= g0 && v <= g1) return { label: "Good release", q: "green" };
+    if (v >= g0 - CFG.ORANGE && v <= g1 + CFG.ORANGE) return { label: v < g0 ? "Early" : "Late", q: "orange" };
+    return { label: v < g0 ? "Way early" : "Way late", q: "red" };
   }
 
   // holdMs: how long the player held shoot (as they saw it). Capped by what we measured, plus a little lag allowance.
@@ -161,11 +177,11 @@
     const v = hold / CFG.METER_MS;
     const me = m.pos[i];
     const d = dist(me, CFG.HOOP);
-    const { label, q } = releaseQuality(v);
+    const { label, q } = releaseQuality(v, windCenter(m));
 
     if (m.phase === "ft") { // free throw: just you and the meter
       const chance = { perfect: 0.96, green: 0.82, orange: 0.35, red: 0.08 }[q];
-      m.ball = { state: "flight", shooter: i, make: Math.random() < chance, pts: 1, ft: true, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 650 };
+      m.ball = { state: "flight", shooter: i, make: Math.random() < chance, pts: 1, ft: true, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 650, drift: m.rules.wind ? m.wind : 0 };
       m.emit({ type: "msg", to: i, text: label, kind: "info" });
       return;
     }
@@ -191,7 +207,7 @@
 
     let make = Math.random() < chance, rattle = false;
     if (!make && m.rules.roughRim && Math.random() < chance * 0.15) { make = true; rattle = true; } // a lucky roll on a rough rim
-    m.ball = { state: "flight", shooter: i, make, rattle, pts, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 450 + d * 1.6 };
+    m.ball = { state: "flight", shooter: i, make, rattle, pts, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 450 + d * 1.6, drift: m.rules.wind ? m.wind : 0 };
     m.lastOwner = i;
     m.emit({ type: "msg", to: i, text: `${d < 45 ? "Layup" : label}${contested ? " (contested)" : ""}`, kind: "info" });
   }
@@ -294,10 +310,11 @@
     } else if (ball.state === "flight") {
       ball.t += TICK_MS / ball.dur;
       const t = Math.min(ball.t, 1);
-      ball.x = ball.fx + (CFG.HOOP.x - ball.fx) * t;
+      ball.x = ball.fx + (CFG.HOOP.x - ball.fx) * t + Math.sin(Math.PI * t) * (ball.drift || 0) * 28; // the wind bends it
       ball.y = ball.fy + (CFG.HOOP.y - ball.fy) * t;
       if (ball.t >= 1) {
         const s = ball.shooter;
+        newGust(m, false); // the windsock shows it; only possession changes get announced
         if (ball.ft) { // free throw result
           if (ball.make) {
             m.emit({ type: "msg", text: `${m.names[s]} hits the free throw ${scoreLine(m, s, 1)}`, kind: "info" });
@@ -332,8 +349,16 @@
         }
       }
     } else if (ball.state === "loose") {
+      if (m.rules.wind) ball.vx += m.wind * 0.3; // the wind carries it
       ball.x += ball.vx; ball.y += ball.vy;
       ball.vx *= 0.93; ball.vy *= 0.93;
+      if (m.rules.edge && (ball.x < 8 || ball.x > CFG.W - 8 || ball.y > CFG.H - 8)) {
+        // off the roof: whoever touched it last loses it
+        const to = m.n === 2 ? 1 - m.lastOwner : nextPlayer(m, m.lastOwner);
+        m.emit({ type: "msg", text: `🏙 Over the edge! ${m.names[m.lastOwner]} loses it — ${m.names[to]}'s ball.`, kind: "warn" });
+        resetPossession(m, to, now);
+        return;
+      }
       if (ball.x < 8 || ball.x > CFG.W - 8) { ball.vx *= -1; ball.x = Math.max(8, Math.min(CFG.W - 8, ball.x)); }
       if (ball.y < 20 || ball.y > CFG.H - 8) { ball.vy *= -1; ball.y = Math.max(20, Math.min(CFG.H - 8, ball.y)); }
       const reach = [...Array(m.n).keys()].map((i) => ({ i, dd: dist(m.pos[i], ball) })).filter((o) => o.dd < CFG.PR + 10).sort((x, y) => x.dd - y.dd);
@@ -372,10 +397,11 @@
       stunned: m.stunUntil.map((u) => now < u),
       clock: m.rules.shotClockMs ? Math.max(0, m.clock) : null,
       ft: m.ft ? { ...m.ft } : null,
+      wind: m.rules.wind ? m.wind : null,
     };
   }
 
-  const api = { CFG, TICK_MS, CHECK, FT_SPOT, dist, DEFAULT_RULES, createMatch, setInput, shootStart, shootRelease, steal, shove, step, snapshot, finish };
+  const api = { windCenter, CFG, TICK_MS, CHECK, FT_SPOT, dist, DEFAULT_RULES, createMatch, setInput, shootStart, shootRelease, steal, shove, step, snapshot, finish };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CCEngine = api;
 })(typeof self !== "undefined" ? self : this);

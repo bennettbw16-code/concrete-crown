@@ -76,6 +76,62 @@
     }
 
     // The Cage: chain-link fence around the court, its shadow on the asphalt, graffiti, cracks, crowd outside
+    // ---------- Rooftop 9 ----------
+    const rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+    const towers = Array.from({ length: 16 }, (_, k) => ({ x: k * 33 - 8, w: 26 + rnd(k) * 18, h: 22 + rnd(k + 9) * 46 }));
+    function drawSkyline() { // sunset sky and the city behind the far ledge (drawn in the strip above the court)
+      const g = ctx.createLinearGradient(0, 0, 0, TOP);
+      g.addColorStop(0, "#2a1f3d"); g.addColorStop(0.55, "#b5468b"); g.addColorStop(1, "#ff9a5a");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.W, TOP);
+      ctx.fillStyle = "rgba(255,230,180,.9)"; ctx.beginPath(); ctx.arc(400, TOP - 6, 16, Math.PI, 0); ctx.fill(); // setting sun
+      for (const [k, t] of towers.entries()) {
+        ctx.fillStyle = "#1d1528"; ctx.fillRect(t.x, TOP - t.h, t.w, t.h);
+        for (let wy = TOP - t.h + 5; wy < TOP - 4; wy += 7) for (let wx = t.x + 3; wx < t.x + t.w - 3; wx += 5)
+          if (rnd(wx * 7 + wy + k) > 0.6) { ctx.fillStyle = "rgba(255,210,63,.6)"; ctx.fillRect(wx, wy, 2, 3); }
+      }
+      // water tower
+      ctx.fillStyle = "#3a2a2a"; ctx.fillRect(36, TOP - 52, 30, 24);
+      ctx.beginPath(); ctx.moveTo(32, TOP - 52); ctx.lineTo(51, TOP - 64); ctx.lineTo(70, TOP - 52); ctx.fill();
+      ctx.strokeStyle = "#3a2a2a"; ctx.lineWidth = 2;
+      for (const lx of [40, 62]) { ctx.beginPath(); ctx.moveTo(lx, TOP - 28); ctx.lineTo(lx, TOP); ctx.stroke(); }
+    }
+    function drawRoof() { // ledge around the court, roof tar patches, string lights over the baseline
+      const { W, H } = CFG;
+      ctx.fillStyle = "rgba(0,0,0,.18)";
+      for (const [x, y, w, h] of [[40, 300, 60, 34], [380, 160, 52, 26], [300, 400, 70, 30]]) { ctx.beginPath(); ctx.ellipse(x, y, w / 2, h / 2, 0.3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = "#8a8f98"; ctx.lineWidth = 5; ctx.strokeRect(1.5, -4, W - 3, H + 2.5); // concrete ledge
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.strokeRect(4.5, -1, W - 9, H - 3.5);
+      ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1; // string lights
+      ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(W / 2, 22, W, -8); ctx.stroke();
+      for (let k = 1; k < 16; k++) {
+        const t = k / 16, x = W * t, y = (1 - t) * (1 - t) * -8 + 2 * (1 - t) * t * 22 + t * t * -8;
+        const on = 0.65 + 0.35 * Math.sin(performance.now() / 400 + k * 1.7);
+        ctx.fillStyle = `rgba(255,220,140,${on})`; ctx.beginPath(); ctx.arc(x, y + 3, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255,220,140,${on * 0.18})`; ctx.beginPath(); ctx.arc(x, y + 3, 8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const motes = Array.from({ length: 26 }, (_, k) => ({ x: rnd(k) * 500, y: rnd(k + 40) * 470, s: 0.6 + rnd(k + 80) }));
+    let lastWindT = performance.now();
+    function drawWind(w) { // drifting specks show the gust; windsock + readout in the corner
+      const now = performance.now(), dt = Math.min(50, now - lastWindT); lastWindT = now;
+      const vx = w * 0.12 * dt, vy = 0.015 * dt;
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      for (const m of motes) {
+        m.x += vx * m.s + (w === 0 ? 0.01 * dt : 0); m.y += vy * m.s;
+        if (m.x > CFG.W) m.x -= CFG.W; if (m.x < 0) m.x += CFG.W; if (m.y > CFG.H) m.y -= CFG.H;
+        ctx.fillRect(m.x, m.y, 2 * m.s, 1);
+      }
+      const x = 26, y = 26, len = 8 + Math.abs(w) * 26, dir = w >= 0 ? 1 : -1, flap = Math.sin(now / 90) * 2;
+      ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.beginPath(); ctx.roundRect(8, 8, 92, 40, 8); ctx.fill();
+      ctx.strokeStyle = "#ccc"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + 16); ctx.lineTo(x, y - 8); ctx.stroke();
+      ctx.fillStyle = "#ff6b1a";
+      ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + dir * len, y - 4 + flap * Math.abs(w)); ctx.lineTo(x, y); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 9px Inter, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("WIND " + (w === 0 ? "CALM" : Math.abs(w * 4)), 46, 24);
+      ctx.fillStyle = w > 0 ? "#ffd23f" : w < 0 ? "#4fc3f7" : "#aaa";
+      ctx.fillText(w > 0 ? "hold longer" : w < 0 ? "hold shorter" : "dead center", 46, 37);
+    }
+
     function drawCage(th) {
       const { W, H } = CFG;
       ctx.save();
@@ -231,21 +287,25 @@
       }
     }
 
-    function drawMeter(p, chargeStart) {
+    function drawMeter(p, chargeStart, wind = 0) {
       // vertical meter, bottom to top: red | orange | green | orange | red
       const v = Math.min((performance.now() - chargeStart) / CFG.METER_MS, 1);
       const H = 76, Wd = 12, x = p.x + 26, top = p.y - 86;
       const yAt = (fr) => top + H * (1 - fr);
-      const [g0, g1] = CFG.GREEN, o = CFG.ORANGE;
+      const off = (wind || 0) * (CFG.WIND_SHIFT || 0); // Rooftop wind moves the zones
+      const g0 = CFG.GREEN[0] + off, g1 = CFG.GREEN[1] + off, o = CFG.ORANGE;
       ctx.fillStyle = "#111";
       ctx.beginPath(); ctx.roundRect(x - 3, top - 3, Wd + 6, H + 6, 4); ctx.fill();
-      const band = (from, to, color) => { ctx.fillStyle = color; ctx.fillRect(x, yAt(to), Wd, yAt(from) - yAt(to)); };
+      const band = (from, to, color) => {
+        from = Math.max(0, from); to = Math.min(1, to); if (to <= from) return;
+        ctx.fillStyle = color; ctx.fillRect(x, yAt(to), Wd, yAt(from) - yAt(to));
+      };
       band(0, g0 - o, "#e53935");
       band(g0 - o, g0, "#ff9800");
       band(g0, g1, "#3ddc84");
       band(g1, g1 + o, "#ff9800");
       band(g1 + o, 1, "#e53935");
-      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x, yAt(CFG.PERFECT) - 0.5, Wd, 1);
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x, yAt(CFG.PERFECT + off) - 0.5, Wd, 1);
       ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.rect(x - 4, yAt(v) - 2, Wd + 8, 4); ctx.fill(); ctx.stroke();
     }
@@ -257,9 +317,11 @@
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
       ctx.fillStyle = th.floor; ctx.fillRect(0, 0, CFG.W, CFG.H + TOP);
       if (th.cage) { ctx.fillStyle = th.outside || "#17181c"; ctx.fillRect(0, 0, CFG.W, TOP - 10); }
+      if (th.roof) drawSkyline();
       ctx.translate(0, TOP);
       drawCourt(th);
       if (th.cage) drawCage(th);
+      if (th.roof) drawRoof();
       if (!state) { display = null; return; }
 
       const n = state.pos.length;
@@ -298,7 +360,8 @@
         if (b.state === "held" && b.owner === i) drawHeldBall(display.pos[i], a, pose, jump, now);
       }
       if (b.state !== "held") drawLooseOrFlying(display.ball, now);
-      if (opts.chargeStart != null && mi !== -1) drawMeter(display.pos[mi], opts.chargeStart);
+      if (state.wind != null && th.roof) drawWind(state.wind);
+      if (opts.chargeStart != null && mi !== -1) drawMeter(display.pos[mi], opts.chargeStart, state.wind);
     }
 
     // a single dribbling player, big, for character previews (create the renderer with a small CFG like {W:120,H:48})

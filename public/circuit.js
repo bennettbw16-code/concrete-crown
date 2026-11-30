@@ -49,7 +49,7 @@ const STOPS = [
   {
     id: "roof", court: "Rooftop 9", area: "Midtown", winScore: 9,
     bg: "linear-gradient(180deg, #ff9a5a, #b5468b 55%, #2a1f3d)", glow: "rgba(181,70,139,.25)",
-    theme: { floor: "#33293a", paint: "rgba(181,70,139,.2)", rim: "#ff9a5a" },
+    theme: { roof: true, floor: "#3a3340", paint: "rgba(181,70,139,.2)", lines: "rgba(255,235,220,.75)", rim: "#ff9a5a" },
     cpu: {
       name: "Ghost", color: "#f2f2f2", title: "Pickpocket",
       bio: "Fastest hands in the city. You won't see the steal — you'll just notice the ball's gone.",

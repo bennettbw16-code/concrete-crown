@@ -58,7 +58,7 @@
         E.setInput(m, i, {});
         if (m.ft && m.ft.shooter === i && b.state === "held" && now >= m.phaseUntil + profile.reaction) {
           E.shootStart(m, i, now);
-          st.hold = CFG.METER_MS * Math.max(0.05, Math.min(1, CFG.PERFECT + gauss() * profile.accuracy * 0.8));
+          st.hold = CFG.METER_MS * Math.max(0.05, Math.min(1, E.windCenter(m) + gauss() * profile.accuracy * 0.8));
         }
         return;
       }
@@ -86,7 +86,7 @@
           E.setInput(m, i, {});
           E.shootStart(m, i, now);
           // aim for dead center, with a miss spread that depends on the shooter
-          st.hold = CFG.METER_MS * Math.max(0.05, Math.min(1, CFG.PERFECT + gauss() * profile.accuracy));
+          st.hold = CFG.METER_MS * Math.max(0.05, Math.min(1, E.windCenter(m) + gauss() * profile.accuracy));
           st.target = null;
           return;
         }
