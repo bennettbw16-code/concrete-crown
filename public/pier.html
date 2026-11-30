@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Pier Park — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="rooftop.css">
+  <link rel="stylesheet" href="pier.css">
+</head>
+<body class="koc roof-page pier-page">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">Pier Park</span>
+  </header>
+
+  <!-- PICK AN OPPONENT -->
+  <section class="screen" id="lobby" hidden>
+    <h1 class="screen-title">Pier Park</h1>
+    <p class="screen-sub">Sunset runs by the water. The boardwalk is watching.</p>
+    <div class="cage-rules roof-rules">
+      <div><b>Beat the sunset</b><span>No target score. Play until the sun goes down (about 3 minutes) — most points wins.</span></div>
+      <div><b>Tied at sundown?</b><span>Next bucket wins. No pressure.</span></div>
+      <div><b>The boardwalk crowd</b><span>Make 3 shots in a row without a miss and the crowd gets behind you: your green zone gets much wider until you miss.</span></div>
+      <div><b>15-second shot clock</b><span>Nobody's dribbling out the sunset.</span></div>
+      <div><b>Take it back</b><span>Clear it past the arc after a stop.</span></div>
+      <div><b>1s and 2s</b><span>Inside the arc 1, outside 2. The clock only runs while the ball's live.</span></div>
+    </div>
+    <label class="name-line">Your name <input id="name" maxlength="16" autocomplete="off" placeholder="Your name"></label>
+    <h2 class="pick-title">Pick who you're stepping in with</h2>
+    <ol class="route opp-list" id="opps"></ol>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game-screen" id="game" hidden>
+    <div class="court-wrap">
+      <div class="hud">
+        <div class="hud-side"><span class="hud-name" id="name0">—</span><span class="hud-score" id="score0">0</span></div>
+        <div class="hud-mid"><span id="sun-label">SUNSET IN</span><br><span class="clock" id="sun">3:00</span></div>
+        <div class="hud-side right"><span class="hud-score" id="score1">0</span><span class="hud-name" id="name1">—</span></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="court"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div class="result-actions">
+            <button class="btn" id="rematch">Run it back</button>
+            <button class="btn btn-ghost" id="to-lobby">Pick another opponent</button>
+          </div>
+        </div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold Space, release in the green · <b>Steal</b> E</p>
+      <p class="quit-row"><button class="btn btn-ghost btn-small" id="quit">Leave the pier</button></p>
+    </div>
+  </section>
+
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="controls.js"></script>
+  <script src="ai.js"></script>
+  <script src="pier.js"></script>
+  <script src="music.js"></script>
+  <script>CCMusic.init("pier");</script>
+</body>
+</html>

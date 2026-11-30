@@ -35,7 +35,7 @@ const STOPS = [
   {
     id: "pier", court: "Pier Park", area: "Harbor", winScore: 7,
     bg: "linear-gradient(120deg, #ffd23f, #ff6b1a 50%, #1e5a7a)", glow: "rgba(79,195,247,.22)",
-    theme: { floor: "#30373d", paint: "rgba(79,195,247,.18)", rim: "#ffd23f" },
+    theme: { pier: true, floor: "#8a6446", paint: "rgba(79,195,247,.22)", lines: "rgba(255,245,230,.85)", rim: "#ffd23f" },
     cpu: {
       name: "Sunny", color: "#4fc3f7", title: "Sharpshooter",
       bio: "Never misses at sunset. Give an inch of space and it's already wet.",

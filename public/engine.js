@@ -14,6 +14,7 @@
     ORANGE: 0.12,                // orange band on each side of the green
     PERFECT: 0.5,                // dead center = perfect release
     WIND_SHIFT: 0.11,            // Rooftop: a full-strength gust moves the green zone this far up/down the meter
+    HOT_WIDEN: 1.6,              // Pier Park: when the crowd's behind you, your green zone is this much wider
   };
   const TICK_MS = 1000 / 30;
   const SPEED = 5, HANDLER_SPEED = 4.4;
@@ -37,6 +38,8 @@
     freeThrows: 0,        // after a made basket, shoot up to this many free throws (1 point each)
     wind: false,          // Rooftop: gusts shift the green zone and push shots and loose balls around
     edge: false,          // Rooftop: no fence — a loose ball that rolls off the roof is a turnover
+    gameClockMs: 0,       // Pier Park: play until the clock (the sunset) runs out; highest score wins, tie = next bucket wins
+    hype: false,          // Pier Park: 3 makes in a row (no misses) and the crowd gets behind you (wider green zone) until you miss
   };
 
   // opts: { names:[...], winScore, firstBall (index), countdownMs, mods:[{speed, steal, shove}], rules, now, emit(evt) }
@@ -68,6 +71,10 @@
       winner: null,
       ft: null,
       wind: 0,              // -1 (strong headwind: release earlier) .. 1 (tailwind: hold longer)
+      streak: fill(() => 0),
+      hot: fill(() => false),
+      gameClock: (opts.rules && opts.rules.gameClockMs) || 0,
+      suddenDeath: false,
     };
     resetPossession(m, opts.firstBall ?? 1, opts.now ?? Date.now(), opts.countdownMs ?? 3000, "countdown");
     return m;
@@ -126,6 +133,8 @@
   function addPoints(m, s, pts) {
     m.score[s] += pts;
     const r = m.rules;
+    if (m.suddenDeath) { finish(m, s, "wins it in sudden death"); return true; }
+    if (r.gameClockMs) return false; // timed games are decided when the clock runs out
     if (r.exact) {
       if (m.score[s] === r.exact) { finish(m, s); return true; }
       if (m.score[s] > r.exact) {
@@ -138,6 +147,18 @@
     if (m.score[s] >= m.winScore && m.score[s] - best >= r.winBy) { finish(m, s); return true; }
     if (m.score[s] >= m.winScore) m.emit({ type: "msg", text: `Win by ${r.winBy}!`, kind: "warn" });
     return false;
+  }
+
+  // Pier Park crowd: streaks of makes
+  function crowdMake(m, s) {
+    if (!m.rules.hype) return;
+    m.streak[s]++; // your own streak: only your misses end it
+    if (m.streak[s] >= 3 && !m.hot[s]) { m.hot[s] = true; m.emit({ type: "msg", text: `🔥 The boardwalk is going wild for ${m.names[s]}! Bigger green zone.`, kind: "hype" }); }
+  }
+  function crowdMiss(m, s) {
+    if (!m.rules.hype) return;
+    if (m.hot[s]) m.emit({ type: "msg", text: `${m.names[s]} cools off.`, kind: "info" });
+    m.streak[s] = 0; m.hot[s] = false;
   }
 
   const looseBall = (m, x, y, vx, vy) => { m.ball = { state: "loose", x, y, vx, vy, owner: null }; };
@@ -160,9 +181,9 @@
   }
 
   // the meter's verdict on a release
-  function releaseQuality(v, center = CFG.PERFECT) {
-    const off = center - CFG.PERFECT, g0 = CFG.GREEN[0] + off, g1 = CFG.GREEN[1] + off;
-    if (Math.abs(v - center) < 0.015) return { label: "PERFECT release", q: "perfect" };
+  function releaseQuality(v, center = CFG.PERFECT, widen = 1) {
+    const half = ((CFG.GREEN[1] - CFG.GREEN[0]) / 2) * widen, g0 = center - half, g1 = center + half;
+    if (Math.abs(v - center) < 0.015 * widen) return { label: "PERFECT release", q: "perfect" };
     if (v >= g0 && v <= g1) return { label: "Good release", q: "green" };
     if (v >= g0 - CFG.ORANGE && v <= g1 + CFG.ORANGE) return { label: v < g0 ? "Early" : "Late", q: "orange" };
     return { label: v < g0 ? "Way early" : "Way late", q: "red" };
@@ -177,7 +198,7 @@
     const v = hold / CFG.METER_MS;
     const me = m.pos[i];
     const d = dist(me, CFG.HOOP);
-    const { label, q } = releaseQuality(v, windCenter(m));
+    const { label, q } = releaseQuality(v, windCenter(m), m.rules.hype && m.hot[i] ? CFG.HOT_WIDEN : 1);
 
     if (m.phase === "ft") { // free throw: just you and the meter
       const chance = { perfect: 0.96, green: 0.82, orange: 0.35, red: 0.08 }[q];
@@ -258,6 +279,16 @@
       if (now >= m.phaseUntil) m.phase = "live"; else return;
     }
     if (m.phase !== "live" && m.phase !== "ft") return;
+    if (m.rules.gameClockMs && !m.suddenDeath && m.phase === "live") {
+      m.gameClock -= TICK_MS;
+      if (m.gameClock <= 0 && m.ball.state !== "flight") { // a shot in the air gets to land
+        m.gameClock = 0;
+        const top = Math.max(...m.score), leaders = m.score.map((v, j) => (v === top ? j : -1)).filter((j) => j >= 0);
+        if (leaders.length === 1) return finish(m, leaders[0], "wins at sundown");
+        m.suddenDeath = true;
+        m.emit({ type: "msg", text: "🌙 Tied at sundown — next bucket wins!", kind: "big" });
+      }
+    }
 
     if (m.phase === "live") {
       for (let i = 0; i < m.n; i++) {
@@ -331,6 +362,7 @@
           }
           return;
         }
+        if (ball.make) crowdMake(m, s); else crowdMiss(m, s);
         if (ball.make) {
           if (ball.rattle) m.emit({ type: "msg", text: "🎲 Rough rim — it rattles in!", kind: "hype" });
           const big = ball.pts === m.rules.points[1];
@@ -398,6 +430,10 @@
       clock: m.rules.shotClockMs ? Math.max(0, m.clock) : null,
       ft: m.ft ? { ...m.ft } : null,
       wind: m.rules.wind ? m.wind : null,
+      hot: m.hot.slice(),
+      gameClock: m.rules.gameClockMs ? Math.max(0, m.gameClock) : null,
+      gameClockTotal: m.rules.gameClockMs || null,
+      suddenDeath: m.suddenDeath,
     };
   }
 

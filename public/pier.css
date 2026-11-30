@@ -1,0 +1,7 @@
+/* Pier Park — golden hour by the water */
+.pier-page { background: linear-gradient(180deg, #2b1d2e 0, #3a2534 260px, #13202b 900px) fixed, #13202b; }
+.pier-page .cage-rules div { border-left-color: #4fc3f7; border-color: #2e3c48; }
+.pier-page .opp-list .stop::after { background: linear-gradient(180deg, #ffd23f, #ff6b1a 45%, #1e5a7a 75%, #12384d); }
+.pier-page .name-line input:focus { border-color: #4fc3f7; }
+.pier-page .clock { font-family: var(--display); font-size: 1.6rem; color: var(--text); letter-spacing: 1px; }
+.pier-page .clock.low { color: #ff5a5a; }

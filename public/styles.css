@@ -159,6 +159,8 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: 1px; font-weight: 400;
 .court-link:hover { outline-color: #e53935; }
 .roof-link:hover { outline-color: #ff9a5a; }
 .roof-badge { background: #ff9a5a; color: #2a1f3d; }
+.pier-link:hover { outline-color: #4fc3f7; }
+.pier-badge { background: #4fc3f7; color: #0b2533; }
 .court-badge { position: absolute; top: 14px; left: 14px; background: #e53935; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
 .court-1 { background: repeating-linear-gradient(45deg, #333 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, #333 0 2px, transparent 2px 22px), linear-gradient(160deg, #3a4a5a, #1b232b); }
 .court-2 { background: linear-gradient(180deg, #ff9a5a 0%, #b5468b 55%, #2a1f3d 100%); }

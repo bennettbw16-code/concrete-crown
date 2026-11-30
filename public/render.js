@@ -76,6 +76,60 @@
     }
 
     // The Cage: chain-link fence around the court, its shadow on the asphalt, graffiti, cracks, crowd outside
+    // ---------- Pier Park ----------
+    const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
+    const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+    function drawPierSky(t, buzzing) { // t: 0 = golden hour, 1 = sun's gone
+      const top = mix([255, 170, 90], [22, 26, 52], t), low = mix([255, 120, 80], [58, 34, 70], t);
+      const g = ctx.createLinearGradient(0, 0, 0, TOP - 18);
+      g.addColorStop(0, rgb(top)); g.addColorStop(1, rgb(low));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, CFG.W, TOP - 18);
+      const sunY = TOP - 30 + t * 36; // sinks into the ocean
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, CFG.W, TOP - 18); ctx.clip();
+      ctx.fillStyle = rgb(mix([255, 236, 170], [255, 120, 60], t)); ctx.beginPath(); ctx.arc(330, sunY, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (t > 0.5) for (let k = 0; k < 18; k++) { ctx.fillStyle = `rgba(255,255,255,${(t - 0.5) * 1.4 * rnd(k + 3)})`; ctx.fillRect(rnd(k) * CFG.W, rnd(k + 20) * (TOP - 30), 1.5, 1.5); } // first stars
+      const sea = ctx.createLinearGradient(0, TOP - 18, 0, TOP);
+      sea.addColorStop(0, rgb(mix([40, 110, 150], [14, 28, 52], t))); sea.addColorStop(1, rgb(mix([18, 70, 105], [8, 16, 32], t)));
+      ctx.fillStyle = sea; ctx.fillRect(0, TOP - 18, CFG.W, 18);
+      ctx.fillStyle = `rgba(255,200,120,${0.5 * (1 - t)})`; // sun glitter on the water
+      for (let k = 0; k < 8; k++) ctx.fillRect(318 + rnd(k) * 24 - 6, TOP - 16 + k * 2, 8 + rnd(k + 5) * 14, 1);
+      const now = performance.now(); // seagulls
+      ctx.strokeStyle = rgb(mix([60, 40, 40], [200, 200, 220], t)); ctx.lineWidth = 1.2;
+      for (let k = 0; k < 3; k++) {
+        const x = ((now / (40 + k * 12) + k * 170) % (CFG.W + 40)) - 20, y = 12 + k * 9 + Math.sin(now / 500 + k) * 3, f = Math.sin(now / 120 + k) * 2;
+        ctx.beginPath(); ctx.moveTo(x - 5, y - f); ctx.quadraticCurveTo(x - 2, y - 3, x, y); ctx.quadraticCurveTo(x + 2, y - 3, x + 5, y - f); ctx.stroke();
+      }
+      // the boardwalk crowd at both ends of the pier
+      for (let k = 0; k < 18; k++) {
+        const side = k < 9 ? 0 : 1, j = k % 9, x = side ? CFG.W - 12 - j * 13 : 12 + j * 13;
+        const bob = Math.abs(Math.sin(now / (buzzing ? 150 : 400) + k)) * (buzzing ? 5 : 1.5);
+        ctx.fillStyle = ["#1b1620", "#251c2a", "#2c2230"][k % 3];
+        ctx.beginPath(); ctx.ellipse(x, TOP - 6 - bob + 6, 7, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = SKIN[k % SKIN.length]; ctx.globalAlpha = 0.75 - t * 0.35;
+        ctx.beginPath(); ctx.arc(x, TOP - 13 - bob + 6, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+    function drawPier(t) { // wooden planks + railing posts; the light fades with the sun
+      const { W, H } = CFG;
+      ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.lineWidth = 1;
+      for (let y = 14; y < H; y += 14) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      for (let y = 0, r = 0; y < H; y += 14, r++) for (let x = (r % 3) * 47; x < W; x += 140) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 14); ctx.stroke(); }
+      ctx.fillStyle = "#5b4232";
+      for (let y = 20; y < H; y += 56) { ctx.fillRect(0, y, 5, 8); ctx.fillRect(W - 5, y, 5, 8); }
+      ctx.fillStyle = `rgba(10,14,38,${0.5 * t})`; ctx.fillRect(0, 0, W, H); // dusk settles over the court
+    }
+    function drawPierLights(t) { // lamps on the pier switch on as the sun goes down
+      if (t < 0.55) return;
+      const on = Math.min(1, (t - 0.55) / 0.2);
+      for (const [x, y] of [[16, 120], [CFG.W - 16, 120], [16, 360], [CFG.W - 16, 360]]) {
+        const gl = ctx.createRadialGradient(x, y, 2, x, y, 120);
+        gl.addColorStop(0, `rgba(255,214,140,${0.35 * on})`); gl.addColorStop(1, "rgba(255,214,140,0)");
+        ctx.fillStyle = gl; ctx.fillRect(x - 120, y - 120, 240, 240);
+        ctx.fillStyle = `rgba(255,236,190,${on})`; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
     // ---------- Rooftop 9 ----------
     const rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
     const towers = Array.from({ length: 16 }, (_, k) => ({ x: k * 33 - 8, w: 26 + rnd(k) * 18, h: 22 + rnd(k + 9) * 46 }));
@@ -189,7 +243,7 @@
     const scaleAtFeet = (p) => { ctx.save(); ctx.translate(p.x, p.y + 8); ctx.scale(FIG, FIG); ctx.translate(-p.x, -(p.y + 8)); };
 
     // pose: "idle" | "dribble" | "shoot" | "defend"
-    function drawPlayer(p, lk, label, isMe, isKing, a, pose, jump, stunned) {
+    function drawPlayer(p, lk, label, isMe, isKing, a, pose, jump, stunned, hot) {
       scaleAtFeet(p);
       const x = p.x, g = p.y + 8;          // g = where the feet touch the ground
       const c = pose === "defend" ? 3 : 0; // crouch
@@ -202,6 +256,12 @@
         ctx.beginPath(); ctx.ellipse(x, g, 16, 6, 0, 0, Math.PI * 2); ctx.stroke();
       }
       groundShadow(x, g, 12 - jump * 0.3, 4.5 - jump * 0.1);
+      if (hot) { // the crowd's behind them
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 140);
+        const gl = ctx.createRadialGradient(x, g - 20, 2, x, g - 20, 30);
+        gl.addColorStop(0, `rgba(255,140,40,${0.35 + 0.2 * pulse})`); gl.addColorStop(1, "rgba(255,140,40,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, g - 20, 30, 0, Math.PI * 2); ctx.fill();
+      }
 
       // legs + sneakers
       const spread = pose === "defend" ? 4 : 0;
@@ -254,7 +314,7 @@
       }
       const lift = (isKing ? 12 : 0) + (pose === "shoot" ? 18 : 0); // keep the name clear of the crown and a raised ball
       ctx.font = "bold 12px Inter, sans-serif"; ctx.fillStyle = "#fff";
-      ctx.fillText(label, x, hy - 12 - lift);
+      ctx.fillText((hot ? "🔥 " : "") + label, x, hy - 12 - lift);
       ctx.restore();
     }
 
@@ -287,13 +347,14 @@
       }
     }
 
-    function drawMeter(p, chargeStart, wind = 0) {
+    function drawMeter(p, chargeStart, wind = 0, widen = 1) {
       // vertical meter, bottom to top: red | orange | green | orange | red
       const v = Math.min((performance.now() - chargeStart) / CFG.METER_MS, 1);
       const H = 76, Wd = 12, x = p.x + 26, top = p.y - 86;
       const yAt = (fr) => top + H * (1 - fr);
       const off = (wind || 0) * (CFG.WIND_SHIFT || 0); // Rooftop wind moves the zones
-      const g0 = CFG.GREEN[0] + off, g1 = CFG.GREEN[1] + off, o = CFG.ORANGE;
+      const half = ((CFG.GREEN[1] - CFG.GREEN[0]) / 2) * widen, c = CFG.PERFECT + off; // the crowd can widen it (Pier Park)
+      const g0 = c - half, g1 = c + half, o = CFG.ORANGE;
       ctx.fillStyle = "#111";
       ctx.beginPath(); ctx.roundRect(x - 3, top - 3, Wd + 6, H + 6, 4); ctx.fill();
       const band = (from, to, color) => {
@@ -318,10 +379,12 @@
       ctx.fillStyle = th.floor; ctx.fillRect(0, 0, CFG.W, CFG.H + TOP);
       if (th.cage) { ctx.fillStyle = th.outside || "#17181c"; ctx.fillRect(0, 0, CFG.W, TOP - 10); }
       if (th.roof) drawSkyline();
+      if (th.pier) drawPierSky(opts.sunset || 0, state && state.hot && state.hot.some(Boolean));
       ctx.translate(0, TOP);
       drawCourt(th);
       if (th.cage) drawCage(th);
       if (th.roof) drawRoof();
+      if (th.pier) drawPier(opts.sunset || 0);
       if (!state) { display = null; return; }
 
       const n = state.pos.length;
@@ -356,12 +419,14 @@
       for (const { i, a, pose, jump } of people) {
         const lk = (opts.looks && opts.looks[i]) || lookFor(i + 1, i);
         const label = (opts.names ? opts.names[i] : "") + (i === mi ? " (you)" : "");
-        drawPlayer(display.pos[i], lk, label, i === mi, opts.kingIdx === i, a, pose, jump, state.stunned && state.stunned[i]);
+        drawPlayer(display.pos[i], lk, label, i === mi, opts.kingIdx === i, a, pose, jump, state.stunned && state.stunned[i], state.hot && state.hot[i]);
         if (b.state === "held" && b.owner === i) drawHeldBall(display.pos[i], a, pose, jump, now);
       }
       if (b.state !== "held") drawLooseOrFlying(display.ball, now);
       if (state.wind != null && th.roof) drawWind(state.wind);
-      if (opts.chargeStart != null && mi !== -1) drawMeter(display.pos[mi], opts.chargeStart, state.wind);
+      if (th.pier) drawPierLights(opts.sunset || 0);
+      const widen = state.hot && mi !== -1 && state.hot[mi] ? CFG.HOT_WIDEN || 1 : 1;
+      if (opts.chargeStart != null && mi !== -1) drawMeter(display.pos[mi], opts.chargeStart, state.wind, widen);
     }
 
     // a single dribbling player, big, for character previews (create the renderer with a small CFG like {W:120,H:48})
