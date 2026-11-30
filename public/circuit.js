@@ -83,7 +83,13 @@ const SAVE_KEY = "cc-circuit";
 let save = { name: "", skin: 1, jersey: 0, beaten: [] };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") }; } catch {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
-const playerLook = () => ({ skin: CCRender.SKIN[save.skin], hair: "#1a1a1a", num: 23, ...JERSEYS[save.jersey] });
+// you: whoever you're playing as in the Locker Room. (The create screen below previews free picks for a new baller.)
+const PRF = CCProfile;
+const me = () => PRF.active();
+const meName = () => me().name;
+const playerLook = () => me().look;
+const myMods = () => { const m = PRF.mods(me().stats); return { speed: m.speed, shoot: m.shoot, steal: m.steal }; };
+const draftLook = () => PRF.customLook({ ...PRF.data.custom, skin: "s" + save.skin, jersey: PRF.SHOP.jersey[save.jersey].id });
 const unlockedUpTo = () => { let n = 0; while (n < STOPS.length && save.beaten.includes(STOPS[n].id)) n++; return n; }; // index of next stop to beat
 const champion = () => unlockedUpTo() >= STOPS.length;
 
@@ -96,7 +102,7 @@ function show(id) {
 // ---------- Create your baller ----------
 const preview = CCRender.createRenderer($("preview"), { W: 120, H: 48 });
 let previewOn = false;
-function previewLoop() { if (!previewOn) return; preview.drawPreview(playerLook(), $("c-name").value || "You"); requestAnimationFrame(previewLoop); }
+function previewLoop() { if (!previewOn) return; preview.drawPreview(draftLook(), $("c-name").value || "You"); requestAnimationFrame(previewLoop); }
 
 function swatches(el, colors, key) {
   el.innerHTML = "";
@@ -111,7 +117,7 @@ function swatches(el, colors, key) {
 }
 
 function openCreate() {
-  $("c-name").value = save.name;
+  $("c-name").value = PRF.data.name || save.name || "";
   swatches($("c-skin"), CCRender.SKIN, "skin");
   swatches($("c-jersey"), JERSEYS.map((j) => j.jersey), "jersey");
   show("create");
@@ -120,6 +126,10 @@ function openCreate() {
 $("create-form").addEventListener("submit", (e) => {
   e.preventDefault();
   save.name = $("c-name").value.replace(/[^\w .\-']/g, "").trim().slice(0, 16) || "Rookie";
+  PRF.setName(save.name);
+  PRF.equip("skin", "s" + save.skin);
+  PRF.equip("jersey", PRF.SHOP.jersey[save.jersey].id);
+  PRF.setActive("custom");
   persist();
   previewOn = false;
   openMap();
@@ -129,8 +139,8 @@ $("create-form").addEventListener("submit", (e) => {
 function openMap() {
   const next = unlockedUpTo();
   $("map-sub").textContent = champion()
-    ? `👑 ${save.name}, King of the City. Every court has been conquered.`
-    : `${save.name} · ${next} of ${STOPS.length} courts conquered. Next up: ${STOPS[next].court}.`;
+    ? `👑 ${meName()}, King of the City. Every court has been conquered.`
+    : `${meName()} · ${next} of ${STOPS.length} courts conquered. Next up: ${STOPS[next].court}.`;
   const route = $("route"); route.innerHTML = "";
   STOPS.forEach((s, i) => {
     const beaten = save.beaten.includes(s.id), open = i <= next;
@@ -161,7 +171,7 @@ function openMap() {
   });
   show("map");
 }
-$("edit-baller").addEventListener("click", openCreate);
+$("edit-baller").addEventListener("click", () => { location.href = "locker.html"; });
 $("reset").addEventListener("click", () => {
   if (!confirm("Reset your City Circuit progress? Your baller stays, every court locks again.")) return;
   save.beaten = []; persist(); openMap();
@@ -174,7 +184,7 @@ function openVersus(i) {
   const s = STOPS[i];
   document.querySelector(".versus").style.setProperty("--vs-glow", s.glow);
   $("vs-court").textContent = `${s.court} · ${s.area}`;
-  $("vs-you").textContent = save.name;
+  $("vs-you").textContent = meName();
   $("vs-opp").textContent = s.cpu.name;
   $("vs-opp").style.color = s.cpu.color;
   $("vs-title").textContent = s.cpu.title;
@@ -214,15 +224,15 @@ function startMatch(i) {
   $("feed").innerHTML = "";
   $("hud-court").textContent = s.court;
   $("win-score").textContent = s.winScore;
-  $("name0").style.color = JERSEYS[save.jersey].jersey === "#222222" ? "#ffd23f" : JERSEYS[save.jersey].jersey;
+  $("name0").style.color = ["#222222", "#111111", "#1a237e"].includes(playerLook().jersey) ? "#ffd23f" : playerLook().jersey;
   $("name1").style.color = s.cpu.color;
   const token = ++matchToken;
   match = E.createMatch({
-    names: [save.name, s.cpu.name],
+    names: [meName(), s.cpu.name],
     winScore: s.winScore,
     firstBall: 0,
     now: Date.now(),
-    mods: [{}, { speed: s.cpu.profile.speed, steal: s.cpu.profile.steal ?? 1 }],
+    mods: [myMods(), { speed: s.cpu.profile.speed, steal: s.cpu.profile.steal ?? 1 }],
     emit: (e) => {
       if (e.type === "msg" && (e.to === undefined || e.to === 0)) feed(e.text, e.kind);
       if (e.type === "over") setTimeout(() => { if (token === matchToken) showResult(e.winner); }, 900);
@@ -265,6 +275,8 @@ function showResult(winner) {
   if (won) {
     const firstTime = !save.beaten.includes(s.id);
     if (firstTime) { save.beaten.push(s.id); persist(); }
+    var prize = 100 + 50 * current + (firstTime ? 200 : 0);
+    PRF.earn(prize, firstTime ? `Beat ${s.cpu.name} (first time bonus!)` : `Beat ${s.cpu.name}`);
     if (s.final) {
       $("result-title").textContent = "👑 King of the City";
       $("result-text").textContent = `You beat ${s.cpu.name} ${score} and took the crown. Every court in the city knows your name now.`;
@@ -282,6 +294,8 @@ function showResult(winner) {
     button("Rematch", "btn", () => startMatch(current));
     button("Map", "btn btn-ghost", () => { stopMatch(); openMap(); });
   }
+  if (!won) { var prize = 20; PRF.earn(prize, "Good run"); }
+  PRF.offerDouble(actions, prize);
   r.hidden = false;
 }
 
@@ -309,15 +323,15 @@ function frame() {
     const snap = match ? E.snapshot(match, Date.now()) : null;
     renderer.draw(snap, {
       keys: ["you", s.id],
-      names: [save.name, s.cpu.name],
+      names: [meName(), s.cpu.name],
       looks: [playerLook(), s.cpu.look],
-      meIdx: 0,
+      meIdx: 0, shoot: myMods().shoot,
       kingIdx: s.final ? 1 : champion() ? 0 : -1,
       chargeStart: controls.chargeStart,
       theme: s.theme,
     });
     if (snap) {
-      $("name0").textContent = save.name; $("name1").textContent = s.cpu.name;
+      $("name0").textContent = meName(); $("name1").textContent = s.cpu.name;
       $("score0").textContent = snap.score[0]; $("score1").textContent = snap.score[1];
     }
     centerMsg(snap);
@@ -326,5 +340,5 @@ function frame() {
 }
 
 // ---------- Start ----------
-if (save.name) openMap(); else openCreate();
+if (save.name || PRF.data.name || PRF.data.active !== "custom") openMap(); else openCreate();
 frame();

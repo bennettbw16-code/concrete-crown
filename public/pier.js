@@ -43,16 +43,19 @@ const OPPONENTS = [
 let save = { record: {} };
 try { save = { ...save, ...JSON.parse(localStorage.getItem("cc-pier") || "{}") }; } catch {}
 const persist = () => { try { localStorage.setItem("cc-pier", JSON.stringify(save)); } catch {} };
-let circuitSave = {};
-try { circuitSave = JSON.parse(localStorage.getItem("cc-circuit") || "{}"); } catch {}
-let myName = (circuitSave.name || (() => { try { return localStorage.getItem("cc-name"); } catch { return ""; } })() || "").slice(0, 16);
-const myLook = { skin: CCRender.SKIN[circuitSave.skin ?? 1], hair: "#1a1a1a", num: 23, ...CCRender.JERSEYS[circuitSave.jersey ?? 0] };
+// you: whoever you're playing as in the Locker Room (your own baller or a roster baller)
+let myName = "", myLook = null, myMods = {};
+function loadMe() {
+  const me = CCProfile.active(), m = CCProfile.mods(me.stats);
+  myName = me.name; myLook = me.look; myMods = { speed: m.speed, shoot: m.shoot, steal: m.steal };
+}
+loadMe();
 
 function show(id) { for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id; window.scrollTo(0, 0); }
 
 // ---------- Lobby ----------
 function openLobby() {
-  $("name").value = myName;
+  $("name").value = CCProfile.data.name;
   const list = $("opps"); list.innerHTML = "";
   OPPONENTS.forEach((o, i) => {
     const r = save.record[o.id] || { w: 0, l: 0 };
@@ -88,8 +91,8 @@ function feed(text, kind = "info") {
 function startMatch(i) {
   stopMatch();
   const n = $("name").value.replace(/[^\w .\-']/g, "").trim().slice(0, 16);
-  if (n) { myName = n; try { localStorage.setItem("cc-name", n); } catch {} }
-  if (!myName) myName = "You";
+  if (n && n !== CCProfile.data.name) CCProfile.setName(n);
+  loadMe();
   current = i;
   const o = OPPONENTS[i];
   renderer = renderer || CCRender.createRenderer($("court"), E.CFG);
@@ -99,7 +102,7 @@ function startMatch(i) {
   const my = ++token;
   match = E.createMatch({
     names: [myName, o.name], winScore: WIN_SCORE, firstBall: 0, now: Date.now(), rules: RULES,
-    mods: [{}, { speed: o.profile.speed, steal: o.profile.steal ?? 1 }],
+    mods: [myMods, { speed: o.profile.speed, steal: o.profile.steal ?? 1 }],
     emit: (e) => {
       if (e.type === "msg" && (e.to === undefined || e.to === 0)) feed(e.text, e.kind);
       if (e.type === "over") setTimeout(() => { if (my === token) showResult(e.winner); }, 900);
@@ -137,6 +140,10 @@ function showResult(winner) {
   $("result-text").textContent = won
     ? `${score} at sundown. Your record against ${o.name}: ${r.w}–${r.l}.`
     : `${score}. "${o.winLine}" Your record: ${r.w}–${r.l}.`;
+  const prize = won ? { easy: 60, medium: 120, hard: 200 }[o.level] : 15;
+  CCProfile.earn(prize, won ? `Beat ${o.name}` : "Good run");
+  $("result-text").textContent += ` +${prize} coins.`;
+  CCProfile.offerDouble(document.querySelector("#result .result-actions"), prize);
   $("result").hidden = false;
 }
 
@@ -158,7 +165,7 @@ function frame() {
     const snap = match ? E.snapshot(match, Date.now()) : null;
     renderer.draw(snap, {
       keys: ["you", "pier-" + o.id], names: [myName, o.name], looks: [myLook, o.look],
-      meIdx: 0, kingIdx: -1, chargeStart: controls.chargeStart, theme: THEME,
+      meIdx: 0, shoot: myMods.shoot, kingIdx: -1, chargeStart: controls.chargeStart, theme: THEME,
       sunset: snap ? 1 - snap.gameClock / GAME_MS : 0,
     });
     if (snap) {

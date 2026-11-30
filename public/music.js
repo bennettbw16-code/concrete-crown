@@ -579,5 +579,7 @@
     return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / L.length).toFixed(3), samples: mono, bars: songBars(tr), secondsPerLoop: +(songBars(tr) * 16 * spb).toFixed(1) };
   }
 
-  root.CCMusic = { init, setTrack, toggle, analyze, TRACKS };
+  const pause = () => { if (A) A.suspend(); };
+  const resume = () => { if (A && on) A.resume(); };
+  root.CCMusic = { init, setTrack, toggle, analyze, pause, resume, TRACKS };
 })(self);

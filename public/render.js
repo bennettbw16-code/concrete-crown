@@ -348,16 +348,18 @@
       limb(x + 8, sh, hands[1].x, hands[1].y, 4, lk.skin);
       ctx.fillStyle = lk.jersey;
       ctx.beginPath(); ctx.arc(x - 8, sh + 1, 3.5, 0, Math.PI * 2); ctx.arc(x + 8, sh + 1, 3.5, 0, Math.PI * 2); ctx.fill();
+      if (lk.sweatbands) { ctx.fillStyle = lk.sweatbands; for (const h of hands) { ctx.beginPath(); ctx.arc(h.x, h.y, 2.4, 0, Math.PI * 2); ctx.fill(); } }
+      if (lk.chain) { ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y - 39, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.fillStyle = "#ffd23f"; ctx.fillRect(x - 1.2, y - 35.2, 2.4, 2.4); }
 
       // head, hair, headband
       const hy = y - 46;
+      drawHair(lk, x, hy, f, "back");
       ctx.fillStyle = lk.skin;
       ctx.beginPath(); ctx.arc(x, hy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = lk.hair;
-      ctx.beginPath(); ctx.arc(x, hy - 0.5, 7.3, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+      drawHair(lk, x, hy, f, "front");
       if (lk.headband) { ctx.fillStyle = lk.headband; ctx.fillRect(x - 7, hy - 3.5, 14, 2.5); }
-      ctx.fillStyle = "#111";
-      ctx.beginPath(); ctx.arc(x + f * 3.2, hy + 0.5, 1.1, 0, Math.PI * 2); ctx.fill();
+      if (lk.goggles) { ctx.fillStyle = "rgba(30,30,40,.85)"; ctx.fillRect(x - 6.5, hy - 1.2, 13, 3); ctx.fillStyle = "rgba(120,200,255,.6)"; ctx.fillRect(x + f * 2 - 1.5, hy - 0.6, 3, 1.6); }
+      else { ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x + f * 3.2, hy + 0.5, 1.1, 0, Math.PI * 2); ctx.fill(); }
       if (isKing) { ctx.font = "13px sans-serif"; ctx.fillText("👑", x, hy - 9); }
 
       if (stunned) { // dazed after a shove
@@ -369,6 +371,26 @@
       ctx.font = "bold 12px Inter, sans-serif"; ctx.fillStyle = "#fff";
       ctx.fillText((hot ? "🔥 " : "") + label, x, hy - 12 - lift);
       ctx.restore();
+    }
+
+    // hairstyles: drawn partly behind the head ("back") and partly on top ("front")
+    function drawHair(lk, x, hy, f, layer) {
+      const st = lk.hairStyle || "short", c = lk.hair;
+      ctx.fillStyle = c; ctx.strokeStyle = c;
+      if (layer === "back") {
+        if (st === "afro") { ctx.beginPath(); ctx.arc(x, hy - 2, 10.5, 0, Math.PI * 2); ctx.fill(); }
+        else if (st === "locs" || st === "braids") {
+          ctx.lineWidth = st === "locs" ? 2.2 : 1.6; ctx.lineCap = "round";
+          for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.moveTo(x + k * 2.2, hy - 4); ctx.lineTo(x + k * 2.6, hy + (st === "locs" ? 9 : 7) - Math.abs(k) * 0.4); ctx.stroke(); }
+        } else if (st === "twists") { for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.arc(x - 6 + k * 2, hy - 5.5 - (k % 2), 2.2, 0, Math.PI * 2); ctx.fill(); } }
+        return;
+      }
+      if (st === "bald") { ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(x - 2, hy - 3, 2.2, 0, Math.PI * 2); ctx.fill(); return; }
+      if (st === "fade") { ctx.beginPath(); ctx.arc(x, hy - 0.5, 7.2, Math.PI * 1.15, Math.PI * 1.85); ctx.fill(); return; }
+      if (st === "mohawk") { ctx.beginPath(); ctx.moveTo(x - 1.8, hy - 6); ctx.lineTo(x, hy - 12); ctx.lineTo(x + 1.8, hy - 6); ctx.fill(); ctx.fillRect(x - 1.5, hy - 7.5, 3, 3); return; }
+      if (st === "afro" || st === "twists") { ctx.beginPath(); ctx.arc(x, hy - 1, 7.4, Math.PI * 1.0, Math.PI * 2.0); ctx.fill(); return; }
+      if (st === "bun") { ctx.beginPath(); ctx.arc(x, hy - 0.5, 7.3, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); ctx.beginPath(); ctx.arc(x, hy - 9, 3.4, 0, Math.PI * 2); ctx.fill(); return; }
+      ctx.beginPath(); ctx.arc(x, hy - 0.5, 7.3, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); // short / locs / braids top
     }
 
     function drawHeldBall(p, a, pose, jump, now) {
@@ -482,7 +504,7 @@
       if (b.state !== "held") drawLooseOrFlying(display.ball, now);
       if (state.wind != null && th.roof) drawWind(state.wind);
       if (th.pier) drawPierLights(opts.sunset || 0);
-      const widen = state.hot && mi !== -1 && state.hot[mi] ? CFG.HOT_WIDEN || 1 : 1;
+      const widen = (state.hot && mi !== -1 && state.hot[mi] ? CFG.HOT_WIDEN || 1 : 1) * (opts.shoot || 1);
       if (opts.chargeStart != null && mi !== -1) drawMeter(display.pos[mi], opts.chargeStart, state.wind, widen);
     }
 

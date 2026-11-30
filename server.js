@@ -42,6 +42,19 @@ const hallOfFame = [];     // [{name, streak}] best crown streaks this session
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
 const broadcast = (msg) => { const s = JSON.stringify(msg); for (const c of clients.values()) if (c.ws.readyState === 1) c.ws.send(s); };
 const nameOf = (id) => clients.get(id)?.name ?? "???";
+// players send their Locker Room look; only accept plain colors and known styles
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const HAIR_STYLES = ["short", "fade", "bald", "afro", "twists", "bun", "braids", "locs", "mohawk"];
+function cleanLook(l) {
+  if (!l || typeof l !== "object") return null;
+  const col = (v, d) => (typeof v === "string" && HEX.test(v) ? v : d);
+  return {
+    skin: col(l.skin, "#c68642"), hair: col(l.hair, "#1a1a1a"), hairStyle: HAIR_STYLES.includes(l.hairStyle) ? l.hairStyle : "short",
+    jersey: col(l.jersey, "#ff6b1a"), shorts: col(l.shorts, "#c4510f"), text: col(l.text, "#111111"), shoes: col(l.shoes, "#f4f4f4"),
+    headband: col(l.headband, undefined), sweatbands: col(l.sweatbands, undefined),
+    goggles: !!l.goggles, chain: !!l.chain, num: Math.max(0, Math.min(99, parseInt(l.num, 10) || 0)),
+  };
+}
 
 function sendLobby() {
   for (const [id, c] of clients) {
@@ -117,6 +130,7 @@ function broadcastState() {
     t: "state",
     ids: game.ids,
     names: game.ids.map(nameOf),
+    looks: game.ids.map((id) => clients.get(id)?.look || null),
     kingIdx: game.ids.indexOf(king),
     ...E.snapshot(game.m, Date.now()),
   });
@@ -141,6 +155,7 @@ wss.on("connection", (ws) => {
 
     if (msg.t === "join") {
       c.name = String(msg.name || "").replace(/[^\w .\-']/g, "").trim().slice(0, 16) || `Baller${id}`;
+      c.look = cleanLook(msg.look);
       c.joined = true;
       if (!queue.includes(id) && !(game && game.ids.includes(id)) && king !== id) queue.push(id);
       tryStartGame();

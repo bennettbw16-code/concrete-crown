@@ -29,13 +29,10 @@ const PROPS = {
 };
 
 // ---------- Competitors ----------
-let circuitSave = {};
-try { circuitSave = JSON.parse(localStorage.getItem("cc-circuit") || "{}"); } catch {}
-const you = {
-  id: "you",
-  name: (circuitSave.name || (() => { try { return localStorage.getItem("cc-name"); } catch { return ""; } })() || "You").slice(0, 16),
-  look: { skin: CCRender.SKIN[circuitSave.skin ?? 1], hair: "#1a1a1a", num: 23, ...CCRender.JERSEYS[circuitSave.jersey ?? 0] },
-};
+// you: whoever you're playing as in the Locker Room. Your dunking stat adds lift.
+const you = { id: "you", name: "You", look: null, dunkBonus: 0 };
+function loadMe() { const me = CCProfile.active(); you.name = me.name; you.look = me.look; you.dunkBonus = CCProfile.mods(me.stats).dunk; }
+loadMe();
 const CPUS = [
   {
     id: "lou", name: "Lift-Off Lou",
@@ -83,7 +80,7 @@ function stepAttempt(d, c) {
   if (d.phase === "run") {
     if (c.jump) { // take off from exactly where you pressed
       d.phase = "air"; d.tAir = 0; d.takeoffX = d.x;
-      d.vy = 360 + d.vx; // the faster you run, the higher you go
+      d.vy = 360 + d.vx + (performer === you ? you.dunkBonus : 0); // the faster you run, the higher you go (and better dunkers get more lift)
       d.tArr = d.vx > 20 ? (ARRIVE_X - d.x) / d.vx : Infinity;
       d.msg = "";
     } else {
@@ -254,7 +251,8 @@ function showIntro() {
 
 function startContest(practice) {
   const n = $("d-name").value.replace(/[^\w .\-']/g, "").trim().slice(0, 16);
-  if (n) { you.name = n; try { localStorage.setItem("cc-name", n); } catch {} }
+  if (n && n !== CCProfile.data.name) CCProfile.setName(n);
+  loadMe();
   const people = practice ? [you] : [...CPUS, you]; // you dunk last each round
   contest = { practice, people, rounds: practice ? Infinity : 3, round: 1, turn: 0, scores: {}, history: {} };
   for (const p of people) { contest.scores[p.id] = []; contest.history[p.id] = []; }
@@ -309,6 +307,10 @@ function finishAttempt() {
   contest.history[p.id].push(r.sig);
   contest.scores[p.id].push(r.total);
   if (p === you && r.total > save.best) { save.best = r.total; save.bestName = r.name; persist(); }
+  if (p === you && !contest.practice) { // coins: your dunk score, plus a bonus for a perfect 30
+    const c = r.total + (r.total === 30 ? 100 : 0);
+    contest.coins = (contest.coins || 0) + CCProfile.earn(c, r.total === 30 ? "PERFECT 30!" : "Dunk score");
+  }
   lastResult = r;
   showJudges(r, p);
   renderBoard();
@@ -348,13 +350,14 @@ const totalOf = (id) => contest.scores[id].reduce((a, b) => a + b, 0);
 function showFinal() {
   const ranked = [...contest.people].sort((a, b) => totalOf(b.id) - totalOf(a.id) || Math.max(...contest.scores[b.id]) - Math.max(...contest.scores[a.id]));
   const winner = ranked[0];
-  if (winner === you) { save.titles++; persist(); }
+  if (winner === you) { save.titles++; persist(); contest.coins = (contest.coins || 0) + CCProfile.earn(150, "Dunk Contest champion"); }
   $("final-title").textContent = winner === you ? "🏆 You win the Dunk Contest!" : `${winner.name} wins`;
   const place = ranked.indexOf(you) + 1;
   $("final-text").textContent = winner === you
     ? `${totalOf(you.id)} points over three rounds. Nobody in the city is flying higher.`
     : `${winner.name} took it with ${totalOf(winner.id)}. You finished ${["", "1st", "2nd", "3rd", "4th"][place]} with ${totalOf(you.id)}.`;
   overlay("final"); $("banner").hidden = true;
+  CCProfile.offerDouble(document.querySelector("#final .btn-row"), contest.coins || 0);
   performer = winner; excitement = 1;
 }
 $("again").addEventListener("click", () => startContest(false));
@@ -499,6 +502,19 @@ function drawTeammate(cx, look) {
 }
 
 // side-view player, facing right, feet at (x, fy)
+function drawDunkHair(look, hx, hy) {
+  const st = look.hairStyle || "short";
+  ctx.fillStyle = look.hair; ctx.strokeStyle = look.hair;
+  if (st === "bald") return;
+  if (st === "afro") { ctx.beginPath(); ctx.arc(hx - 2, hy - 3, 15, Math.PI, Math.PI * 2); ctx.fill(); return; }
+  if (st === "mohawk") { ctx.beginPath(); ctx.moveTo(hx - 9, hy - 7); ctx.lineTo(hx - 2, hy - 22); ctx.lineTo(hx + 5, hy - 9); ctx.fill(); return; }
+  if (st === "fade") { ctx.beginPath(); ctx.arc(hx - 1, hy - 1, 11.2, Math.PI * 1.1, Math.PI * 1.95); ctx.fill(); return; }
+  ctx.beginPath(); ctx.arc(hx - 1, hy - 1, 11.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  if (st === "bun") { ctx.beginPath(); ctx.arc(hx - 6, hy - 13, 5, 0, Math.PI * 2); ctx.fill(); }
+  if (st === "twists") for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(hx - 9 + k * 4, hy - 10 - (k % 2) * 2, 3.2, 0, Math.PI * 2); ctx.fill(); }
+  if (st === "locs" || st === "braids") { ctx.lineWidth = st === "locs" ? 3 : 2; ctx.lineCap = "round"; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(hx - 9 + k * 2, hy - 4); ctx.lineTo(hx - 13 + k * 2.5, hy + 12); ctx.stroke(); } }
+}
+
 function drawDunker(d, look, label, now) {
   const fx = d.x, fy = FLOOR - d.y;
   const air = d.phase === "air", hang = d.phase === "hang";
@@ -563,7 +579,7 @@ function drawDunker(d, look, label, now) {
   // head
   const hx = shX + 3, hy = fy - 120;
   ctx.fillStyle = look.skin; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = look.hair; ctx.beginPath(); ctx.arc(hx - 1, hy - 1, 11.4, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+  drawDunkHair(look, hx, hy);
   if (look.headband) { ctx.fillStyle = look.headband; ctx.fillRect(hx - 11, hy - 5, 22, 4); }
   ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(hx + 6, hy + 1, 1.6, 0, Math.PI * 2); ctx.fill();
   // ball arm (front)

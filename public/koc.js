@@ -22,7 +22,8 @@ showTip();
 const tipTimer = setInterval(showTip, 3500);
 const setLoad = (pct, text) => { $("loader-fill").style.width = pct + "%"; if (text) $("loader-status").textContent = text; };
 
-try { $("name-input").value = localStorage.getItem("cc-name") || ""; } catch {}
+$("name-input").value = CCProfile.active().name === "You" ? "" : CCProfile.active().name;
+const joinMsg = (name) => ({ t: "join", name, look: CCProfile.active().look }); // your Locker Room look (online is looks only, no stats)
 
 function connect() {
   if (location.protocol === "file:") {
@@ -46,7 +47,8 @@ $("name-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = $("name-input").value.trim();
   try { localStorage.setItem("cc-name", name); } catch {}
-  ws.send(JSON.stringify({ t: "join", name }));
+  if (name && !CCProfile.active().roster) CCProfile.setName(name);
+  ws.send(JSON.stringify(joinMsg(name)));
   joined = true;
   $("name-input").blur(); // hand the keyboard to the game
   setLoad(100, "Finding players…");
@@ -55,16 +57,28 @@ $("name-form").addEventListener("submit", (e) => {
 });
 
 // ---------- Messages ----------
+let lastPaid = "";
 function handle(m) {
   if (m.t === "welcome") {
     myId = m.id; CFG = m.cfg;
     renderer = renderer || CCRender.createRenderer(canvas, CFG);
     $("win-score").textContent = CFG.WIN_SCORE;
     setLoad(85, "Pick your name");
-    if (joined) { ws.send(JSON.stringify({ t: "join", name: $("name-input").value })); $("loading").classList.add("hide"); }
+    if (joined) { ws.send(JSON.stringify(joinMsg($("name-input").value))); $("loading").classList.add("hide"); }
     else { $("name-form").hidden = false; $("name-input").focus(); }
   } else if (m.t === "state") {
     state = m;
+    // coins once per finished game you played in
+    if (m.phase === "over" && m.ids.includes(myId)) {
+      const key = m.ids.join("-") + ":" + m.score.join("-");
+      if (key !== lastPaid) {
+        lastPaid = key;
+        const won = m.ids[m.winner] === myId;
+        const streak = won && lobby && lobby.king ? Math.max(1, lobby.king.streak) : 0;
+        const prize = won ? 40 + 10 * (streak - 1) : 10;
+        CCProfile.earn(prize, won ? (streak > 1 ? `Win · ${streak} in a row` : "Win") : "Good run");
+      }
+    }
   } else if (m.t === "lobby") {
     lobby = m; renderLobby();
     if (!m.gameOn) state = null;
@@ -134,7 +148,7 @@ function frame() {
     renderer.draw(state, {
       keys: state ? state.ids : [0, 1],
       names: state?.names,
-      looks: state ? state.ids.map((id, i) => CCRender.lookFor(id, i)) : null,
+      looks: state ? state.ids.map((id, i) => (state.looks && state.looks[i]) || CCRender.lookFor(id, i)) : null,
       meIdx: mi,
       kingIdx: state?.kingIdx,
       chargeStart: mi !== -1 ? controls.chargeStart : null,

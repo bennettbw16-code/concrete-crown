@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Locker Room — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="locker.css">
+</head>
+<body class="koc">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">Locker Room</span>
+  </header>
+
+  <main class="locker">
+    <aside class="lk-card">
+      <canvas id="preview" aria-label="Your baller"></canvas>
+      <h1 id="lk-name"></h1>
+      <p class="lk-sub" id="lk-sub"></p>
+      <div class="lk-stats" id="lk-stats"></div>
+      <p class="lk-note">Stats give a small edge in the solo modes. Online King of the Court is looks only, so it stays fair.</p>
+    </aside>
+
+    <section class="lk-main">
+      <div class="lk-tabs" role="tablist">
+        <button role="tab" data-tab="customize" aria-selected="true">Customize</button>
+        <button role="tab" data-tab="roster" aria-selected="false">Roster</button>
+        <button role="tab" data-tab="coins" aria-selected="false">Free coins</button>
+      </div>
+
+      <div class="lk-panel" id="tab-customize">
+        <div class="lk-row">
+          <label>Name <input id="c-name" maxlength="16" autocomplete="off" placeholder="Your baller name"></label>
+          <label>Number <input id="c-num" type="number" min="0" max="99"></label>
+          <button class="btn btn-small" id="play-custom">Play as my baller</button>
+        </div>
+        <div id="shop"></div>
+        <h3 class="lk-h">Training</h3>
+        <p class="lk-hint">Make your own baller better. Each level adds +3.</p>
+        <div class="train" id="train"></div>
+      </div>
+
+      <div class="lk-panel" id="tab-roster" hidden>
+        <div class="crew-nav">
+          <button class="crew-arrow" id="crew-prev" aria-label="Previous crew">‹</button>
+          <div class="crew-scroll" id="crews"></div>
+          <button class="crew-arrow" id="crew-next" aria-label="Next crew">›</button>
+        </div>
+        <h3 class="lk-h" id="crew-title"></h3>
+        <div class="ballers" id="ballers"></div>
+      </div>
+
+      <div class="lk-panel" id="tab-coins" hidden>
+        <div class="coin-cards">
+          <div class="coin-card">
+            <span class="cc-icon">🪙</span><h3>Free coins</h3>
+            <p>Watch a short ad and get <b id="ad-amount"></b> coins.</p>
+            <button class="btn" id="ad-coins">▶ Watch ad</button>
+            <p class="cc-small" id="ad-left"></p>
+          </div>
+          <div class="coin-card chest">
+            <span class="cc-icon">🎁</span><h3>Mystery chest</h3>
+            <p>Watch an ad to open it: up to <b>500 coins</b>, or a free item you don't own yet.</p>
+            <button class="btn" id="ad-chest">▶ Open chest</button>
+            <p class="cc-small" id="chest-left"></p>
+          </div>
+          <div class="coin-card">
+            <span class="cc-icon">📅</span><h3>Daily bonus</h3>
+            <p>Play every day: 50 coins on day 1, up to 350 a day after a week straight.</p>
+            <p class="cc-small" id="daily"></p>
+          </div>
+        </div>
+        <h3 class="lk-h">How to earn coins</h3>
+        <table class="earn">
+          <tr><td>City Circuit</td><td>100–300 per win, +200 the first time you beat each court</td></tr>
+          <tr><td>The Cage · Rooftop 9 · Pier Park</td><td>60 / 120 / 200 per win (easy / medium / hard)</td></tr>
+          <tr><td>21</td><td>60 / 120 / 220 per win by level, more with 4 players</td></tr>
+          <tr><td>Dunk Contest</td><td>Your dunk score in coins every dunk, +150 for the title, +100 for a perfect 30</td></tr>
+          <tr><td>King of the Court (online)</td><td>40 per win, +10 for every game you stay on</td></tr>
+          <tr><td>Every game</td><td>A little something even when you lose, and you can watch an ad to double it</td></tr>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="render.js"></script>
+  <script src="roster.js"></script>
+  <script src="ads.js"></script>
+  <script src="profile.js"></script>
+  <script src="locker.js"></script>
+  <script src="music.js"></script>
+  <script>CCMusic.init("home");</script>
+</body>
+</html>

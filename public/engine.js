@@ -198,10 +198,10 @@
     const v = hold / CFG.METER_MS;
     const me = m.pos[i];
     const d = dist(me, CFG.HOOP);
-    const { label, q } = releaseQuality(v, windCenter(m), m.rules.hype && m.hot[i] ? CFG.HOT_WIDEN : 1);
+    const { label, q } = releaseQuality(v, windCenter(m), (m.rules.hype && m.hot[i] ? CFG.HOT_WIDEN : 1) * (m.mods[i].shoot ?? 1)); // better shooters get a slightly wider green
 
     if (m.phase === "ft") { // free throw: just you and the meter
-      const chance = { perfect: 0.96, green: 0.82, orange: 0.35, red: 0.08 }[q];
+      const chance = { perfect: 0.98, green: 0.9, orange: 0.35, red: 0.08 }[q];
       m.ball = { state: "flight", shooter: i, make: Math.random() < chance, pts: 1, ft: true, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 650, drift: m.rules.wind ? m.wind : 0 };
       m.emit({ type: "msg", to: i, text: label, kind: "info" });
       return;
@@ -213,7 +213,7 @@
     const defDist = dist(me, opp);
     const contested = defDist < 45 && dist(opp, CFG.HOOP) < d;
 
-    let chance = d < 45 ? 0.85 : { perfect: 0.93, green: 0.72, orange: 0.3, red: 0.08 }[q];
+    let chance = d < 45 ? 0.92 : { perfect: 0.97, green: 0.9, orange: 0.3, red: 0.08 }[q];
     if (d > CFG.ARC) chance *= 0.85;
     if (d > CFG.ARC + 60) chance *= 0.6;
     if (contested) chance *= 0.55;

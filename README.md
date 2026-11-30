@@ -19,6 +19,14 @@ Open http://localhost:3000. Under Game Modes:
 - **Pier Park** (click Pier Park under Iconic Courts): 1v1 vs CPU by the water. Play until the sun sets (about 3 minutes of live ball), most points wins; tied at sundown = next bucket wins. Make 3 in a row and the boardwalk crowd widens your green zone until you miss. 15-second shot clock.
 - **Dunk Contest**: side-view dunk game. Run, jump, do tricks in the air, and time the slam. Three judges score Flight, Flair and Finish over three rounds against CPU dunkers. There's also a Practice mode.
 
+## Coins, the Locker Room and the roster
+
+- **Coins** are earned in every mode (more for wins and harder opponents), plus a daily login bonus that grows for 7 days in a row. The coin counter in every header opens the Locker Room.
+- **Locker Room** (`locker.html`): customize your own baller (hairstyles, hair colors, jerseys, shoes, headbands, wristbands, goggles, chain) and train their stats with coins; browse 96 original ballers in 16 crews, unlock them with coins and play as any of them. Stats give a small edge in the solo modes; online King of the Court uses looks only.
+- **Rewarded ads**: free coins (10 a day), a mystery chest every 4 hours, and "double your coins" after every game. The reward is only given when the ad is watched to the end.
+  To show real ads, get approved for Google's H5 Games Ads (Ad Placement API) and put your publisher ID in `AD_CLIENT` at the top of `public/ads.js`. Until then a clearly labelled TEST AD stands in.
+- Everything is saved in the player's browser, so coins can't move between devices, and a determined player could edit their own coin count. A real economy (and real-money purchases) would need player accounts and a server-side save.
+
 ## Put it online so anyone can play
 
 Opening `index.html` straight from your computer won't work for multiplayer. The site has to run on a host that supports Node.js and WebSockets, such as Render, Railway or Fly.io. Point the host at this folder, set the start command to `npm start`, and the server reads the `PORT` the host gives it.
@@ -36,6 +44,10 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 - `public/cage.html`, `cage.css`, `cage.js`: The Cage. Its rules and opponents are at the top of `cage.js`. The rule switches themselves (`DEFAULT_RULES`) live in `engine.js`.
 - `public/rooftop.html`, `rooftop.css`, `rooftop.js`: Rooftop 9. Opponents are at the top of `rooftop.js`; the wind and edge rules live in `engine.js`.
 - `public/pier.html`, `pier.css`, `pier.js`: Pier Park. Opponents and the game length are at the top of `pier.js`; the sunset clock and crowd rules live in `engine.js`.
+- `public/profile.js`: coins, owned items, your baller, who you're playing as, daily bonus, ad rewards, and the shop catalog (prices).
+- `public/roster.js`: the 16 crews and 96 ballers (names, stats, looks, unlock prices).
+- `public/ads.js`: rewarded ads (Google H5 Games Ads, or the test ad).
+- `public/locker.html`, `locker.css`, `locker.js`: the Locker Room.
 - `public/music.js`: original background music, synthesized live in the browser (no audio files). A different song per page (hip-hop anthem, drill, west-coast bounce, phonk, future bass, dancehall, jersey club, stadium electro), each a full arrangement with intro, build-ups and drops, plus a ♪ on/off button in every header. Songs are defined at the top of the file.
 - `public/dunk.html`, `dunk.css`, `dunk.js`: Dunk Contest. Tricks, props, judging and the CPU dunkers are defined near the top of `dunk.js`.
 

@@ -19,6 +19,7 @@
       <a href="#modes">Modes</a>
       <a href="#courts">Courts</a>
       <a href="#ballers">Ballers</a>
+      <a href="locker.html">Locker Room</a>
       <a href="#play">Shootaround</a>
       <a href="#signup" class="btn btn-small">Get Early Access</a>
     </nav>
@@ -66,7 +67,7 @@
         <article class="card">
           <div class="card-icon">👟</div>
           <h3>Custom crew</h3>
-          <p>Recruit ballers from across the city, fit them in your gear and build a crew with chemistry.</p>
+          <p>Unlock ballers from 16 crews across the city, earn coins in every mode, and deck out your own baller in the Locker Room.</p>
         </article>
         <article class="card">
           <div class="card-icon">🎙️</div>
@@ -147,7 +148,15 @@
     <!-- BALLERS -->
     <section id="ballers" class="section section-dark">
       <h2 class="section-title">Meet the ballers</h2>
-      <div class="grid grid-4" id="baller-grid"><!-- filled by script.js --></div>
+      <p class="section-sub">96 ballers across 16 crews. Scroll the crews, unlock ballers with coins, and play as any of them.</p>
+      <div class="crew-nav home-crews">
+        <button class="crew-arrow" id="crew-prev" aria-label="Previous crew">‹</button>
+        <div class="crew-scroll" id="home-crews"></div>
+        <button class="crew-arrow" id="crew-next" aria-label="Next crew">›</button>
+      </div>
+      <h3 class="crew-name" id="crew-name"></h3>
+      <div class="grid grid-6" id="baller-grid"><!-- filled by script.js --></div>
+      <p class="locker-cta"><a class="btn" href="locker.html">Open the Locker Room</a> <a class="btn btn-ghost" href="locker.html#coins">Get free coins</a></p>
     </section>
 
     <!-- MINI GAME -->
@@ -185,6 +194,10 @@
     <p>© <span id="year"></span> Concrete Crown. All rights reserved.</p>
   </footer>
 
+  <script src="render.js"></script>
+  <script src="roster.js"></script>
+  <script src="ads.js"></script>
+  <script src="profile.js"></script>
   <script src="script.js"></script>
   <script src="music.js"></script>
   <script>CCMusic.init("home");</script>

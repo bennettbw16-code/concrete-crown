@@ -9,25 +9,44 @@ links.addEventListener("click", (e) => {
   if (e.target.tagName === "A") links.classList.remove("open");
 });
 
-// ---------- Ballers (edit this list to add your own characters) ----------
-const ballers = [
-  { name: "Jet",    role: "Point Guard", color: "#ff6b1a", stats: { Handles: 95, Speed: 90, Shooting: 70, Dunk: 55 } },
-  { name: "Tower",  role: "Center",      color: "#3ddc84", stats: { Handles: 40, Speed: 50, Shooting: 45, Dunk: 98 } },
-  { name: "Splash", role: "Shooter",     color: "#4fc3f7", stats: { Handles: 70, Speed: 72, Shooting: 97, Dunk: 40 } },
-  { name: "Glide",  role: "Wing",        color: "#ffd23f", stats: { Handles: 78, Speed: 85, Shooting: 75, Dunk: 88 } },
-];
-
-const grid = document.getElementById("baller-grid");
-grid.innerHTML = ballers.map((b) => `
-  <article class="baller">
-    <div class="avatar" style="background:${b.color}">${b.name[0]}</div>
-    <h3>${b.name}</h3>
-    <p class="role">${b.role}</p>
-    ${Object.entries(b.stats).map(([k, v]) => `
-      <div class="stat"><span>${k}</span><div class="bar"><span style="width:${v}%"></span></div></div>
-    `).join("")}
-  </article>
-`).join("");
+// ---------- Ballers: scroll through the crews (the roster lives in roster.js) ----------
+(function ballers() {
+  const chips = document.getElementById("home-crews"), grid = document.getElementById("baller-grid");
+  if (!chips || !window.CCRoster) return;
+  const cv = document.createElement("canvas"), r = CCRender.createRenderer(cv, { W: 120, H: 48 });
+  const pic = (b) => { r.drawPreview(b.look, ""); return cv.toDataURL(); };
+  let idx = 0;
+  function show(i) {
+    idx = (i + CCRoster.CREWS.length) % CCRoster.CREWS.length;
+    [...chips.children].forEach((c, k) => c.setAttribute("aria-pressed", k === idx));
+    const chip = chips.children[idx]; // scroll only the strip, never the page
+    chips.scrollTo({ left: chip.offsetLeft - chips.offsetLeft - chips.clientWidth / 2 + chip.clientWidth / 2, behavior: "smooth" });
+    const crew = CCRoster.CREWS[idx];
+    document.getElementById("crew-name").textContent = `${crew.name} · ${crew.hood}`;
+    grid.innerHTML = "";
+    for (const b of CCRoster.BALLERS.filter((x) => x.crew === crew.id)) {
+      const a = document.createElement("a");
+      a.className = "baller"; a.href = "locker.html#roster";
+      a.innerHTML = `<span class="b-ovr">${b.ovr}</span><img alt=""><h3></h3><p class="role">${b.pos} · #${b.look.num}</p>
+        ${[["Speed", b.stats.spd], ["Shooting", b.stats.sht], ["Defense", b.stats.def], ["Dunk", b.stats.dnk]].map(([k, v]) => `<div class="stat"><span>${k}</span><div class="bar"><span style="width:${v}%"></span></div></div>`).join("")}
+        <p class="b-price">${b.price ? `🪙 ${b.price} to unlock` : "Free to play"}</p>`;
+      a.querySelector("img").src = pic(b);
+      a.querySelector("h3").textContent = b.name;
+      grid.appendChild(a);
+    }
+  }
+  CCRoster.CREWS.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "crew-chip";
+    b.innerHTML = `<i style="background:${c.colors[0]};border-color:${c.colors[1]}"></i><span></span>`;
+    b.querySelector("span").textContent = c.name;
+    b.addEventListener("click", () => show(i));
+    chips.appendChild(b);
+  });
+  document.getElementById("crew-prev").addEventListener("click", () => show(idx - 1));
+  document.getElementById("crew-next").addEventListener("click", () => show(idx + 1));
+  show(0);
+})();
 
 // ---------- Shootaround mini-game ----------
 const needle = document.getElementById("needle");

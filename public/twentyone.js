@@ -26,17 +26,20 @@ const LEVELS = {
 let save = { games: {}, wins: {} };
 try { save = { ...save, ...JSON.parse(localStorage.getItem("cc-21") || "{}") }; } catch {}
 const persist = () => { try { localStorage.setItem("cc-21", JSON.stringify(save)); } catch {} };
-let circuitSave = {};
-try { circuitSave = JSON.parse(localStorage.getItem("cc-circuit") || "{}"); } catch {}
-let myName = (circuitSave.name || (() => { try { return localStorage.getItem("cc-name"); } catch { return ""; } })() || "").slice(0, 16);
-const myLook = { skin: CCRender.SKIN[circuitSave.skin ?? 1], hair: "#1a1a1a", num: 23, ...CCRender.JERSEYS[circuitSave.jersey ?? 0] };
-const myColor = myLook.jersey === "#222222" ? "#ffd23f" : myLook.jersey;
+// you: whoever you're playing as in the Locker Room
+let myName = "", myLook = null, myColor = "#ff6b1a", myMods = {};
+function loadMe() {
+  const me = CCProfile.active(), m = CCProfile.mods(me.stats);
+  myName = me.name; myLook = me.look; myMods = { speed: m.speed, shoot: m.shoot, steal: m.steal };
+  myColor = ["#222222", "#111111", "#1a237e"].includes(myLook.jersey) ? "#ffd23f" : myLook.jersey;
+}
+loadMe();
 let players = save.players || 3, level = save.level || "hooper";
 
 function show(id) { for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id; window.scrollTo(0, 0); }
 
 function openSetup() {
-  $("name").value = myName;
+  $("name").value = CCProfile.data.name;
   renderSetup();
   show("setup");
 }
@@ -64,8 +67,8 @@ function feed(text, kind = "info") {
 function startGame() {
   stopGame();
   const n = $("name").value.replace(/[^\w .\-']/g, "").trim().slice(0, 16);
-  if (n) { myName = n; try { localStorage.setItem("cc-name", n); } catch {} }
-  if (!myName) myName = "You";
+  if (n && n !== CCProfile.data.name) CCProfile.setName(n);
+  loadMe();
   save.players = players; save.level = level; persist();
 
   const pool = ROSTER.map((r) => [Math.random(), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, players - 1);
@@ -78,7 +81,7 @@ function startGame() {
   const my = ++token;
   match = E.createMatch({
     names: lineup.map((p) => p.name), firstBall: 0, now: Date.now(), rules: RULES,
-    mods: lineup.map((p) => (p.me ? {} : { speed: L.speed })),
+    mods: lineup.map((p) => (p.me ? myMods : { speed: L.speed })),
     emit: (e) => {
       if (e.type === "msg" && (e.to === undefined || e.to === 0)) feed(e.text, e.kind);
       if (e.type === "over") setTimeout(() => { if (my === token) showResult(e.winner); }, 1000);
@@ -138,6 +141,9 @@ function showResult(winner) {
   const st = $("standings"); st.innerHTML = "";
   lineup.map((p, i) => ({ p, s: match.score[i], i })).sort((a, b) => (a.i === winner ? -1 : b.i === winner ? 1 : b.s - a.s))
     .forEach(({ p, s }) => { const li = document.createElement("li"); li.innerHTML = "<span></span><span></span>"; li.children[0].textContent = p.name + (p.me ? " (you)" : ""); li.children[1].textContent = s; st.appendChild(li); });
+  const prize = won ? Math.round({ chill: 60, hooper: 120, legend: 220 }[level] * (players === 4 ? 1.25 : 1)) : 10 + 2 * match.score[0];
+  CCProfile.earn(prize, won ? "Hit 21" : "Good run");
+  CCProfile.offerDouble(document.querySelector("#result .result-actions"), prize);
   $("result").hidden = false;
 }
 
@@ -174,7 +180,7 @@ function frame() {
       keys: lineup.map((p) => "21-" + p.name),
       names: lineup.map((p) => p.name),
       looks: lineup.map((p) => p.look),
-      meIdx: 0,
+      meIdx: 0, shoot: myMods.shoot,
       kingIdx: lead > 0 && snap.score.filter((s) => s === lead).length === 1 ? snap.score.indexOf(lead) : -1, // crown on the leader
       chargeStart: controls.chargeStart,
       theme: THEME,
