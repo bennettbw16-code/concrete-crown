@@ -1,0 +1,20 @@
+# Render Blueprint: Render → New → Blueprint → pick this repository. It reads this file and creates the web service.
+services:
+  - type: web
+    name: concrete-crown
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/store/packs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL        # Postgres connection string (e.g. from neon.tech) — required online
+        sync: false
+      - key: PUBLIC_URL          # e.g. https://concrete-crown.onrender.com
+        sync: false
+      - key: STRIPE_SECRET_KEY   # optional: turns on the coin store (sk_test_… first)
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET # optional: whsec_… from the Stripe webhook
+        sync: false
