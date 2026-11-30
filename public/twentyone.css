@@ -1,0 +1,36 @@
+.rules21 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 24px; }
+.rules21 div { background: var(--card); border: 1px solid #2e2e2e; border-left: 3px solid var(--yellow); border-radius: 10px; padding: 12px 14px; }
+.rules21 b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.35rem; letter-spacing: 1px; }
+.rules21 span { color: var(--muted); font-size: .82rem; }
+.setup-row { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+.name-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.name-line input { padding: 10px 18px; border-radius: 999px; border: 2px solid #444; background: #1c1c1c; color: var(--text); font-size: 1rem; width: 220px; }
+.name-line input:focus { outline: none; border-color: var(--yellow); }
+.seg { display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid #2e2e2e; border-radius: 999px; padding: 4px; }
+.seg-label { color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 0 8px 0 10px; }
+.seg button { background: none; border: none; color: var(--text); font: inherit; font-weight: 800; font-size: .85rem; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--yellow); color: #111; }
+.setup-go { text-align: center; margin-top: 8px; }
+.stats21 { text-align: center; color: var(--yellow); font-weight: 800; font-size: .85rem; margin-top: 14px; min-height: 1.2em; }
+
+/* scoreboard: one row per player, bar toward 21 */
+.board21 { display: grid; gap: 6px; background: #0b0b0b; border: 1px solid #2e2e2e; border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; padding: 10px 14px; }
+.p21 { display: grid; grid-template-columns: minmax(0, 130px) 1fr 44px; align-items: center; gap: 10px; }
+.p21 .nm { font-family: var(--display); font-size: 1.15rem; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p21 .bar { position: relative; height: 10px; background: #262626; border-radius: 5px; overflow: hidden; }
+.p21 .bar span { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transition: width .3s; }
+.p21 .bar i { position: absolute; top: -2px; bottom: -2px; left: calc(11 / 21 * 100%); width: 2px; background: rgba(255,255,255,.25); }
+.p21 .sc { font-family: var(--display); font-size: 1.6rem; text-align: right; color: var(--yellow); line-height: 1; }
+.p21.hot .sc { color: #ff5a5a; }
+.p21.has-ball .nm::after { content: " 🏀"; font-size: .9rem; }
+.p21 .need { font-family: "Inter", sans-serif; font-size: .65rem; color: #ff8a65; font-weight: 800; margin-left: 6px; letter-spacing: 0; }
+
+.standings { list-style: none; display: grid; gap: 4px; min-width: 240px; }
+.standings li { display: flex; justify-content: space-between; gap: 20px; background: rgba(255,255,255,.06); padding: 6px 12px; border-radius: 8px; font-weight: 800; }
+.standings li:first-child { color: var(--yellow); }
+.center-msg .ft-msg { font-size: .45em; opacity: .9; }
+
+@media (max-width: 760px) { .rules21 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 460px) { .rules21 { grid-template-columns: 1fr; } .name-line { flex-direction: column; } .p21 { grid-template-columns: minmax(0, 90px) 1fr 36px; } }
+/* the scoreboard is taller here, so leave room for it and keep the whole court on screen */
+.game-screen .court-wrap { max-width: max(300px, calc((100vh - 320px) * 0.9)); }

@@ -22,7 +22,7 @@
   const DEFAULT_THEME = { floor: "#2b2b2b", speckle: "rgba(255,255,255,.035)", lines: "rgba(255,255,255,.75)", paint: "rgba(255,107,26,.18)", rim: "#ff6b1a" };
 
   // a look generated from a numeric id, in the team colors for side i
-  const lookFor = (id, i) => ({ skin: SKIN[(id * 5 + 1) % SKIN.length], hair: HAIR[(id * 3) % HAIR.length], num: (id * 7) % 40 + 1, ...TEAM[i] });
+  const lookFor = (id, i) => ({ skin: SKIN[(id * 5 + 1) % SKIN.length], hair: HAIR[(id * 3) % HAIR.length], num: (id * 7) % 40 + 1, ...TEAM[i % TEAM.length] });
 
   function createRenderer(canvas, CFG) {
     const ctx = canvas.getContext("2d");
@@ -262,12 +262,13 @@
       if (th.cage) drawCage(th);
       if (!state) { display = null; return; }
 
-      const keys = opts.keys || [0, 1];
+      const n = state.pos.length;
+      const keys = opts.keys || [...Array(n).keys()];
       if (!display || displayKey !== keys.join()) {
         display = { pos: state.pos.map((p) => ({ ...p })), ball: { ...state.ball } };
         displayKey = keys.join();
       }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < n; i++) {
         display.pos[i].x += (state.pos[i].x - display.pos[i].x) * 0.5;
         display.pos[i].y += (state.pos[i].y - display.pos[i].y) * 0.5;
       }
@@ -279,14 +280,14 @@
 
       const mi = opts.meIdx ?? -1;
       const charging = (i) => state.charging[i] || (i === mi && opts.chargeStart != null);
-      const people = [0, 1].map((i) => {
+      const people = state.pos.map((_, i) => {
         const a = updateAnim(keys[i], display.pos[i]);
         let pose = "idle", jump = 0;
         if (b.state === "held" && b.owner === i) pose = charging(i) ? "shoot" : "dribble";
         else if (b.state === "flight" && b.shooter === i && b.t < 0.4) {
           pose = "shoot"; jump = Math.sin(Math.min(b.t / 0.35, 1) * Math.PI) * 12; // jump shot
-        } else if (b.state === "held" && b.owner === 1 - i &&
-                   Math.hypot(display.pos[i].x - display.pos[1 - i].x, display.pos[i].y - display.pos[1 - i].y) < 70) pose = "defend";
+        } else if (b.state === "held" && b.owner !== i && b.owner != null && state.phase !== "ft" &&
+                   Math.hypot(display.pos[i].x - display.pos[b.owner].x, display.pos[i].y - display.pos[b.owner].y) < 70) pose = "defend";
         return { i, a, pose, jump };
       });
       people.sort((p, q) => display.pos[p.i].y - display.pos[q.i].y); // lower on screen = in front

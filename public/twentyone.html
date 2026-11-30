@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>21 — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="twentyone.css">
+</head>
+<body class="koc">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">21</span>
+  </header>
+
+  <!-- SETUP -->
+  <section class="screen" id="setup" hidden>
+    <h1 class="screen-title">21</h1>
+    <p class="screen-sub">Every baller for themselves. First to <b>exactly</b> 21 wins. Go over and you're back to 11.</p>
+    <div class="rules21">
+      <div><b>2s &amp; 3s</b><span>Inside the arc is 2, outside is 3.</span></div>
+      <div><b>Free throws</b><span>Score and you shoot up to 3 free throws, 1 point each. Hit all 3 and you get the ball back at the top.</span></div>
+      <div><b>Miss = live ball</b><span>A missed free throw is anybody's rebound.</span></div>
+      <div><b>Bust</b><span>Go past 21 and you drop to 11. Count before you shoot. At 20, buckets don't count — you have to win it at the line.</span></div>
+      <div><b>Take it back</b><span>Grab someone else's miss or steal it? Clear it past the arc first.</span></div>
+      <div><b>No teams</b><span>Everybody guards whoever has the ball.</span></div>
+    </div>
+    <div class="setup-row">
+      <label class="name-line">Your name <input id="name" maxlength="16" autocomplete="off" placeholder="Your name"></label>
+    </div>
+    <div class="setup-row">
+      <div class="seg" role="group" aria-label="Number of players">
+        <span class="seg-label">Players</span>
+        <button type="button" data-players="3" aria-pressed="true">3</button>
+        <button type="button" data-players="4" aria-pressed="false">4</button>
+      </div>
+      <div class="seg" role="group" aria-label="Level">
+        <span class="seg-label">Level</span>
+        <button type="button" data-level="chill" aria-pressed="false">Chill</button>
+        <button type="button" data-level="hooper" aria-pressed="true">Hooper</button>
+        <button type="button" data-level="legend" aria-pressed="false">Legend</button>
+      </div>
+    </div>
+    <p class="setup-go"><button class="btn" id="start">Ball up</button></p>
+    <p class="stats21" id="stats"></p>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game-screen" id="game" hidden>
+    <div class="court-wrap">
+      <div class="board21" id="board"></div>
+      <div class="canvas-box">
+        <canvas id="court"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <ol class="standings" id="standings"></ol>
+          <div class="result-actions">
+            <button class="btn" id="again">Run it back</button>
+            <button class="btn btn-ghost" id="change">Change setup</button>
+          </div>
+        </div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold Space, release in the green (free throws too) · <b>Steal</b> E</p>
+      <p class="quit-row"><button class="btn btn-ghost btn-small" id="quit">Leave the game</button></p>
+    </div>
+  </section>
+
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="controls.js"></script>
+  <script src="ai.js"></script>
+  <script src="twentyone.js"></script>
+</body>
+</html>

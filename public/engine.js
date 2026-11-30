@@ -1,10 +1,11 @@
-// Concrete Crown — shared 1v1 game rules.
-// Used by the online server (King of the Court) and in the browser (City Circuit vs CPU).
+// Concrete Crown — shared game rules.
+// Used by the online server (King of the Court) and in the browser (City Circuit, The Cage, 21).
+// Works for 2 players (1v1) or more (every player for themselves, e.g. 21).
 (function (root) {
   const CFG = {
     W: 500, H: 470,              // half court, top-down
     HOOP: { x: 250, y: 55 },
-    ARC: 200,                    // shots beyond this distance are worth 2
+    ARC: 200,                    // shots beyond this distance are worth more
     PR: 14,                      // player radius
     WIN_SCORE: 7,
     METER_MS: 1300,              // time for the needle to go from bottom to top of the meter
@@ -16,57 +17,87 @@
   const TICK_MS = 1000 / 30;
   const SPEED = 5, HANDLER_SPEED = 4.4;
   const CHECK = { x: 250, y: 345 }, DEF_START = { x: 250, y: 265 };
+  const DEF_SPOTS = [{ x: 250, y: 265 }, { x: 165, y: 240 }, { x: 335, y: 240 }, { x: 250, y: 205 }];
+  const FT_SPOT = { x: 250, y: 205 };
+  const LANE_SPOTS = [{ x: 178, y: 118 }, { x: 322, y: 118 }, { x: 178, y: 168 }, { x: 322, y: 168 }];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  // House rules. Defaults are the normal game; The Cage turns most of these on.
+  // House rules. Defaults are the normal game; The Cage and 21 switch some of these.
   const DEFAULT_RULES = {
     clear: true,          // after a defensive rebound/steal you must take it back past the arc
-    makeItTakeIt: false,  // after a make, the scorer keeps the ball (otherwise the other player checks it up)
+    makeItTakeIt: false,  // after a make, the scorer keeps the ball (otherwise the next player checks it up)
     winBy: 1,             // must win by this many
     shotClockMs: 0,       // 0 = no shot clock
     shove: false,         // allow shoving (no refs)
     roughRim: false,      // harder misses, the odd lucky roll
+    points: [1, 2],       // [inside the arc, outside the arc]
+    exact: 0,             // 0 = first to winScore; otherwise you must hit exactly this score (21)
+    bustTo: 11,           // go over `exact` and you drop back to this
+    freeThrows: 0,        // after a made basket, shoot up to this many free throws (1 point each)
   };
 
-  // opts: { names:[a,b], winScore, firstBall (index), countdownMs, mods:[{speed, steal, shove}], rules, now, emit(evt) }
+  // opts: { names:[...], winScore, firstBall (index), countdownMs, mods:[{speed, steal, shove}], rules, now, emit(evt) }
   // emit receives { type: "msg", text, kind, to? } (to = player index for private messages) or { type: "over", winner }
   function createMatch(opts) {
+    const n = opts.names.length;
+    const fill = (f) => Array.from({ length: n }, f);
     const m = {
+      n,
       names: opts.names,
       winScore: opts.winScore || CFG.WIN_SCORE,
-      mods: opts.mods || [{}, {}],
+      mods: opts.mods || fill(() => ({})),
       rules: { ...DEFAULT_RULES, ...(opts.rules || {}) },
-      stunUntil: [0, 0],
-      kb: [{ x: 0, y: 0 }, { x: 0, y: 0 }], // knockback from shoves
-      shoveCd: [0, 0],
+      stunUntil: fill(() => 0),
+      kb: fill(() => ({ x: 0, y: 0 })), // knockback from shoves
+      shoveCd: fill(() => 0),
       clock: 0,
       emit: opts.emit || (() => {}),
-      pos: [{ ...CHECK }, { ...DEF_START }],
-      inp: [{}, {}],
-      score: [0, 0],
+      pos: fill(() => ({ ...CHECK })),
+      inp: fill(() => ({})),
+      score: fill(() => 0),
       ball: null,
       lastOwner: 0,
       mustClear: false,
-      charging: [null, null],
-      stealCd: [0, 0],
+      charging: fill(() => null),
+      stealCd: fill(() => 0),
       phase: "countdown",
       phaseUntil: 0,
       winner: null,
+      ft: null,
     };
     resetPossession(m, opts.firstBall ?? 1, opts.now ?? Date.now(), opts.countdownMs ?? 3000, "countdown");
     return m;
   }
 
+  const others = (m, i) => [...Array(m.n).keys()].filter((j) => j !== i);
+  const nearest = (m, i) => others(m, i).sort((a, b) => dist(m.pos[i], m.pos[a]) - dist(m.pos[i], m.pos[b]))[0];
+  const nextPlayer = (m, i) => (i + 1) % m.n;
+
   function resetPossession(m, offense, now, freezeMs = 900, phase = "check") {
     m.pos[offense] = { ...CHECK };
-    m.pos[1 - offense] = { ...DEF_START };
+    let k = 0;
+    for (const j of others(m, offense)) m.pos[j] = { ...(m.n === 2 ? DEF_START : DEF_SPOTS[k++ % DEF_SPOTS.length]) };
     m.ball = { state: "held", owner: offense, x: CHECK.x, y: CHECK.y };
     m.lastOwner = offense;
     m.mustClear = false;
-    m.charging = [null, null];
+    m.charging = m.charging.map(() => null);
     m.clock = m.rules.shotClockMs;
+    m.ft = null;
     m.phase = phase;
     m.phaseUntil = now + freezeMs;
+  }
+
+  // 21: after a make, the scorer steps to the line; everybody else lines up on the lane
+  function startFreeThrow(m, s, now, made = 0) {
+    m.phase = "ft";
+    m.ft = { shooter: s, made };
+    m.pos[s] = { ...FT_SPOT };
+    let k = 0;
+    for (const j of others(m, s)) m.pos[j] = { ...LANE_SPOTS[k++ % LANE_SPOTS.length] };
+    m.ball = { state: "held", owner: s, x: FT_SPOT.x, y: FT_SPOT.y };
+    m.charging = m.charging.map(() => null);
+    m.mustClear = false;
+    m.phaseUntil = now + 700; // a beat to set your feet
   }
 
   function finish(m, winner, reason) {
@@ -76,37 +107,76 @@
     m.emit({ type: "over", winner, reason });
   }
 
+  // returns true if that ended the game
+  function addPoints(m, s, pts) {
+    m.score[s] += pts;
+    const r = m.rules;
+    if (r.exact) {
+      if (m.score[s] === r.exact) { finish(m, s); return true; }
+      if (m.score[s] > r.exact) {
+        m.score[s] = r.bustTo;
+        m.emit({ type: "msg", text: `💥 ${m.names[s]} busts! Over ${r.exact} — back to ${r.bustTo}.`, kind: "warn" });
+      }
+      return false;
+    }
+    const best = Math.max(...others(m, s).map((j) => m.score[j]));
+    if (m.score[s] >= m.winScore && m.score[s] - best >= r.winBy) { finish(m, s); return true; }
+    if (m.score[s] >= m.winScore) m.emit({ type: "msg", text: `Win by ${r.winBy}!`, kind: "warn" });
+    return false;
+  }
+
   const looseBall = (m, x, y, vx, vy) => { m.ball = { state: "loose", x, y, vx, vy, owner: null }; };
+  const offTheRim = (m) => {
+    const ang = Math.PI / 6 + Math.random() * (Math.PI * 2 / 3); // bounce out toward the court
+    const sp = m.rules.roughRim ? 6 + Math.random() * 5 : 5 + Math.random() * 4; // rough rims kick it farther
+    looseBall(m, CFG.HOOP.x, CFG.HOOP.y + 12, Math.cos(ang) * sp, Math.sin(ang) * sp);
+  };
 
   function setInput(m, i, inp) {
     m.inp[i] = { up: !!inp.up, down: !!inp.down, left: !!inp.left, right: !!inp.right };
   }
 
+  const canShoot = (m, i, now) =>
+    m.ball.state === "held" && m.ball.owner === i && m.charging[i] === null &&
+    (m.phase === "live" || (m.phase === "ft" && now >= m.phaseUntil));
+
   function shootStart(m, i, now) {
-    if (m.phase === "live" && m.ball.state === "held" && m.ball.owner === i && m.charging[i] === null) m.charging[i] = now;
+    if (canShoot(m, i, now)) m.charging[i] = now;
+  }
+
+  // the meter's verdict on a release
+  function releaseQuality(v) {
+    if (Math.abs(v - CFG.PERFECT) < 0.015) return { label: "PERFECT release", q: "perfect" };
+    if (v >= CFG.GREEN[0] && v <= CFG.GREEN[1]) return { label: "Good release", q: "green" };
+    if (v >= CFG.GREEN[0] - CFG.ORANGE && v <= CFG.GREEN[1] + CFG.ORANGE) return { label: v < CFG.GREEN[0] ? "Early" : "Late", q: "orange" };
+    return { label: v < CFG.GREEN[0] ? "Way early" : "Way late", q: "red" };
   }
 
   // holdMs: how long the player held shoot (as they saw it). Capped by what we measured, plus a little lag allowance.
   function shootRelease(m, i, holdMs, now) {
     const start = m.charging[i];
-    if (m.phase !== "live" || start === null || m.ball.state !== "held" || m.ball.owner !== i) return;
+    if ((m.phase !== "live" && m.phase !== "ft") || start === null || m.ball.state !== "held" || m.ball.owner !== i) return;
     m.charging[i] = null;
-    if (m.mustClear) { m.emit({ type: "msg", to: i, text: "Take it back past the arc first!", kind: "warn" }); return; }
-
     const hold = Math.max(0, Math.min(Number(holdMs) || 0, now - start + 150, CFG.METER_MS));
     const v = hold / CFG.METER_MS;
-    const me = m.pos[i], opp = m.pos[1 - i];
+    const me = m.pos[i];
     const d = dist(me, CFG.HOOP);
-    const pts = d > CFG.ARC ? 2 : 1;
+    const { label, q } = releaseQuality(v);
+
+    if (m.phase === "ft") { // free throw: just you and the meter
+      const chance = { perfect: 0.96, green: 0.82, orange: 0.35, red: 0.08 }[q];
+      m.ball = { state: "flight", shooter: i, make: Math.random() < chance, pts: 1, ft: true, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 650 };
+      m.emit({ type: "msg", to: i, text: label, kind: "info" });
+      return;
+    }
+    if (m.mustClear) { m.emit({ type: "msg", to: i, text: "Take it back past the arc first!", kind: "warn" }); return; }
+
+    const j = nearest(m, i), opp = m.pos[j];
+    const pts = d > CFG.ARC ? m.rules.points[1] : m.rules.points[0];
     const defDist = dist(me, opp);
     const contested = defDist < 45 && dist(opp, CFG.HOOP) < d;
 
-    let chance, label;
-    if (d < 45) { chance = 0.85; label = "Layup"; }
-    else if (Math.abs(v - CFG.PERFECT) < 0.015) { chance = 0.93; label = "PERFECT release"; }
-    else if (v >= CFG.GREEN[0] && v <= CFG.GREEN[1]) { chance = 0.72; label = "Good release"; }
-    else if (v >= CFG.GREEN[0] - CFG.ORANGE && v <= CFG.GREEN[1] + CFG.ORANGE) { chance = 0.3; label = v < CFG.GREEN[0] ? "Early" : "Late"; }
-    else { chance = 0.08; label = v < CFG.GREEN[0] ? "Way early" : "Way late"; }
+    let chance = d < 45 ? 0.85 : { perfect: 0.93, green: 0.72, orange: 0.3, red: 0.08 }[q];
     if (d > CFG.ARC) chance *= 0.85;
     if (d > CFG.ARC + 60) chance *= 0.6;
     if (contested) chance *= 0.55;
@@ -115,7 +185,7 @@
     if (contested && defDist < 28 && Math.random() < 0.25) {
       looseBall(m, me.x, me.y, (me.x - opp.x) * 0.3, (me.y - opp.y) * 0.3);
       m.lastOwner = i;
-      m.emit({ type: "msg", text: `🚫 BLOCKED by ${m.names[1 - i]}!`, kind: "hype" });
+      m.emit({ type: "msg", text: `🚫 BLOCKED by ${m.names[j]}!`, kind: "hype" });
       return;
     }
 
@@ -123,7 +193,7 @@
     if (!make && m.rules.roughRim && Math.random() < chance * 0.15) { make = true; rattle = true; } // a lucky roll on a rough rim
     m.ball = { state: "flight", shooter: i, make, rattle, pts, fx: me.x, fy: me.y, x: me.x, y: me.y, t: 0, dur: 450 + d * 1.6 };
     m.lastOwner = i;
-    m.emit({ type: "msg", to: i, text: `${label}${contested ? " (contested)" : ""}`, kind: "info" });
+    m.emit({ type: "msg", to: i, text: `${d < 45 ? "Layup" : label}${contested ? " (contested)" : ""}`, kind: "info" });
   }
 
   function steal(m, i, now) {
@@ -148,7 +218,7 @@
   function shove(m, i, now) {
     if (!m.rules.shove || m.phase !== "live" || m.shoveCd[i] > now || now < m.stunUntil[i]) return;
     m.shoveCd[i] = now + 1200;
-    const j = 1 - i, a = m.pos[i], b = m.pos[j], d = dist(a, b);
+    const j = nearest(m, i), a = m.pos[i], b = m.pos[j], d = dist(a, b);
     if (d > CFG.PR * 2 + 14) return; // whiffed
     const nx = (b.x - a.x) / (d || 1), ny = (b.y - a.y) / (d || 1);
     m.kb[j] = { x: nx * 9, y: ny * 9 };
@@ -171,32 +241,36 @@
     if (m.phase === "countdown" || m.phase === "check") {
       if (now >= m.phaseUntil) m.phase = "live"; else return;
     }
-    if (m.phase !== "live") return;
+    if (m.phase !== "live" && m.phase !== "ft") return;
 
-    for (const i of [0, 1]) {
-      const inp = m.inp[i], p = m.pos[i], kb = m.kb[i];
-      if (kb.x || kb.y) { // being shoved
-        p.x += kb.x; p.y += kb.y; kb.x *= 0.75; kb.y *= 0.75;
-        if (Math.abs(kb.x) + Math.abs(kb.y) < 0.2) { kb.x = 0; kb.y = 0; }
+    if (m.phase === "live") {
+      for (let i = 0; i < m.n; i++) {
+        const inp = m.inp[i], p = m.pos[i], kb = m.kb[i];
+        if (kb.x || kb.y) { // being shoved
+          p.x += kb.x; p.y += kb.y; kb.x *= 0.75; kb.y *= 0.75;
+          if (Math.abs(kb.x) + Math.abs(kb.y) < 0.2) { kb.x = 0; kb.y = 0; }
+          p.x = Math.max(CFG.PR, Math.min(CFG.W - CFG.PR, p.x));
+          p.y = Math.max(CFG.PR + 10, Math.min(CFG.H - CFG.PR, p.y));
+        }
+        if (now < m.stunUntil[i]) continue;   // dazed
+        if (m.charging[i] !== null) continue; // planted while shooting
+        const dx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+        const dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
+        if (dx || dy) {
+          const len = Math.hypot(dx, dy);
+          const sp = (m.ball.state === "held" && m.ball.owner === i ? HANDLER_SPEED : SPEED) * (m.mods[i].speed ?? 1);
+          p.x += (dx / len) * sp; p.y += (dy / len) * sp;
+        }
         p.x = Math.max(CFG.PR, Math.min(CFG.W - CFG.PR, p.x));
         p.y = Math.max(CFG.PR + 10, Math.min(CFG.H - CFG.PR, p.y));
       }
-      if (now < m.stunUntil[i]) continue;   // dazed
-      if (m.charging[i] !== null) continue; // planted while shooting
-      const dx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      const dy = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
-      if (dx || dy) {
-        const len = Math.hypot(dx, dy);
-        const sp = (m.ball.state === "held" && m.ball.owner === i ? HANDLER_SPEED : SPEED) * (m.mods[i].speed ?? 1);
-        p.x += (dx / len) * sp; p.y += (dy / len) * sp;
+      for (let i = 0; i < m.n; i++) for (let j = i + 1; j < m.n; j++) { // bodies can't overlap
+        const a = m.pos[i], b = m.pos[j], d = dist(a, b), min = CFG.PR * 2;
+        if (d < min && d > 0) {
+          const push = (min - d) / 2, nx = (b.x - a.x) / d, ny = (b.y - a.y) / d;
+          a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+        }
       }
-      p.x = Math.max(CFG.PR, Math.min(CFG.W - CFG.PR, p.x));
-      p.y = Math.max(CFG.PR + 10, Math.min(CFG.H - CFG.PR, p.y));
-    }
-    const [a, b] = m.pos, d = dist(a, b), min = CFG.PR * 2;
-    if (d < min && d > 0) { // bodies can't overlap
-      const push = (min - d) / 2, nx = (b.x - a.x) / d, ny = (b.y - a.y) / d;
-      a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
     }
 
     const ball = m.ball;
@@ -209,12 +283,12 @@
       }
       const c = m.charging[ball.owner];
       if (c !== null && now - c > CFG.METER_MS) shootRelease(m, ball.owner, CFG.METER_MS, now); // needle hit the top
-      if (m.rules.shotClockMs && m.ball.state === "held") {
+      if (m.phase === "live" && m.rules.shotClockMs && m.ball.state === "held") {
         m.clock -= TICK_MS;
         if (m.clock <= 0 && m.charging[m.ball.owner] === null) { // a shot already going up beats the buzzer
           const o = m.ball.owner;
           m.emit({ type: "msg", text: `⏱ Shot clock! ${m.names[o]} turns it over.`, kind: "warn" });
-          resetPossession(m, 1 - o, now);
+          resetPossession(m, nextPlayer(m, o), now);
         }
       }
     } else if (ball.state === "flight") {
@@ -224,17 +298,36 @@
       ball.y = ball.fy + (CFG.HOOP.y - ball.fy) * t;
       if (ball.t >= 1) {
         const s = ball.shooter;
+        if (ball.ft) { // free throw result
+          if (ball.make) {
+            m.emit({ type: "msg", text: `${m.names[s]} hits the free throw ${scoreLine(m, s, 1)}`, kind: "info" });
+            if (addPoints(m, s, 1)) return;
+            const made = m.ft.made + 1;
+            if (made >= m.rules.freeThrows) {
+              m.emit({ type: "msg", text: `${m.names[s]} goes ${made} for ${made} — ball back at the top`, kind: "hype" });
+              resetPossession(m, s, now);
+            } else startFreeThrow(m, s, now, made);
+          } else {
+            m.emit({ type: "msg", text: "Free throw off the rim — live ball!", kind: "warn" });
+            m.phase = "live"; m.ft = null; m.lastOwner = s;
+            offTheRim(m);
+          }
+          return;
+        }
         if (ball.make) {
-          m.score[s] += ball.pts;
           if (ball.rattle) m.emit({ type: "msg", text: "🎲 Rough rim — it rattles in!", kind: "hype" });
-          m.emit({ type: "msg", text: `${m.names[s]} scores ${ball.pts}! ${m.score[0]}–${m.score[1]}`, kind: ball.pts === 2 ? "hype" : "info" });
-          if (m.score[s] >= m.winScore && m.score[s] - m.score[1 - s] >= m.rules.winBy) return finish(m, s);
-          if (m.score[s] >= m.winScore) m.emit({ type: "msg", text: `Win by ${m.rules.winBy}!`, kind: "warn" });
-          resetPossession(m, m.rules.makeItTakeIt ? s : 1 - s, now); // make-it-take-it, or the other player checks it up
+          const big = ball.pts === m.rules.points[1];
+          if (!(m.rules.exact && m.rules.exact - m.score[s] < m.rules.points[0]))
+            m.emit({ type: "msg", text: `${m.names[s]} scores ${ball.pts}! ${scoreLine(m, s, ball.pts)}`, kind: big ? "hype" : "info" });
+          const need = m.rules.exact ? m.rules.exact - m.score[s] : Infinity;
+          if (need < m.rules.points[0]) {
+            // 21: you can't win with a bucket from here, only at the line — the bucket just earns the free throws
+            m.emit({ type: "msg", text: `${m.names[s]} needs ${need} — bucket doesn't count, win it at the line!`, kind: "warn" });
+          } else if (addPoints(m, s, ball.pts)) return;
+          if (m.rules.freeThrows) startFreeThrow(m, s, now);
+          else resetPossession(m, m.rules.makeItTakeIt ? s : nextPlayer(m, s), now); // make-it-take-it, or the next player checks it up
         } else {
-          const ang = Math.PI / 6 + Math.random() * (Math.PI * 2 / 3); // bounce out toward the court
-          const sp = m.rules.roughRim ? 6 + Math.random() * 5 : 5 + Math.random() * 4; // rough rims kick it farther
-          looseBall(m, CFG.HOOP.x, CFG.HOOP.y + 12, Math.cos(ang) * sp, Math.sin(ang) * sp);
+          offTheRim(m);
           m.emit({ type: "msg", text: "Off the rim!", kind: "info" });
         }
       }
@@ -243,7 +336,7 @@
       ball.vx *= 0.93; ball.vy *= 0.93;
       if (ball.x < 8 || ball.x > CFG.W - 8) { ball.vx *= -1; ball.x = Math.max(8, Math.min(CFG.W - 8, ball.x)); }
       if (ball.y < 20 || ball.y > CFG.H - 8) { ball.vy *= -1; ball.y = Math.max(20, Math.min(CFG.H - 8, ball.y)); }
-      const reach = [0, 1].map((i) => ({ i, dd: dist(m.pos[i], ball) })).filter((o) => o.dd < CFG.PR + 10).sort((x, y) => x.dd - y.dd);
+      const reach = [...Array(m.n).keys()].map((i) => ({ i, dd: dist(m.pos[i], ball) })).filter((o) => o.dd < CFG.PR + 10).sort((x, y) => x.dd - y.dd);
       if (reach.length) {
         const i = reach[0].i;
         m.mustClear = m.rules.clear && i !== m.lastOwner; // defensive rebound → take it back
@@ -253,6 +346,15 @@
         if (m.mustClear) m.emit({ type: "msg", to: i, text: "Rebound! Take it back past the arc.", kind: "warn" });
       }
     }
+  }
+
+  // the "scores" line: 1v1 shows the score after the bucket; free-for-all shows the scorer's new total
+  function scoreLine(m, s, pts) {
+    if (m.n === 2) {
+      const sc = m.score.slice(); sc[s] += pts;
+      return `${sc[0]}–${sc[1]}`;
+    }
+    return `(${m.score[s] + pts})`;
   }
 
   // plain data for drawing (and for sending over the network)
@@ -269,10 +371,11 @@
       winScore: m.winScore,
       stunned: m.stunUntil.map((u) => now < u),
       clock: m.rules.shotClockMs ? Math.max(0, m.clock) : null,
+      ft: m.ft ? { ...m.ft } : null,
     };
   }
 
-  const api = { CFG, TICK_MS, CHECK, dist, DEFAULT_RULES, createMatch, setInput, shootStart, shootRelease, steal, shove, step, snapshot, finish };
+  const api = { CFG, TICK_MS, CHECK, FT_SPOT, dist, DEFAULT_RULES, createMatch, setInput, shootStart, shootRelease, steal, shove, step, snapshot, finish };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CCEngine = api;
 })(typeof self !== "undefined" ? self : this);
