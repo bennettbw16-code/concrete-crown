@@ -21,7 +21,7 @@ const STOPS = [
   {
     id: "cage", court: "The Cage", area: "Eastside", winScore: 7,
     bg: "linear-gradient(120deg, #607d8b, #263238)", glow: "rgba(144,164,174,.22)",
-    theme: { floor: "#2a2e33", paint: "rgba(229,57,53,.16)", lines: "rgba(220,230,240,.7)", rim: "#e53935" },
+    theme: { cage: true, floor: "#2a2e33", paint: "rgba(229,57,53,.16)", lines: "rgba(220,230,240,.7)", rim: "#e53935" },
     cpu: {
       name: "Brick House", color: "#b0bec5", title: "Enforcer",
       bio: "Slow, huge and allergic to layups. Every possession is a fight inside the fence.",

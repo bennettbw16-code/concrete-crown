@@ -6,6 +6,7 @@
 //   gap        how tight they guard (px in front of the ball handler)
 //   range      "inside" | "mid" | "deep" | "mixed": where they like to shoot from
 //   patience   ms they'll wait for an open look before shooting anyway
+//   shove      (Cage rules) chance to throw a shoulder when they're tight with the other player
 // }
 (function (root) {
   const E = root.CCEngine, { CFG, dist } = E;
@@ -61,7 +62,9 @@
         const dHoop = dist(me, CFG.HOOP);
         const open = dist(me, opp) > 48 || dist(opp, CFG.HOOP) > dHoop;
         const atSpot = dist(me, st.target) < 16;
-        if (dHoop < 42 || (atSpot && (open || now > st.patienceUntil))) {
+        if (m.rules.shove && dist(me, opp) < 34 && Math.random() < (profile.shove || 0) * 0.6) E.shove(m, i, now); // make some space
+        const clockLow = m.rules.shotClockMs && m.clock < 2200;
+        if (dHoop < 42 || clockLow || (atSpot && (open || now > st.patienceUntil))) {
           E.setInput(m, i, {});
           E.shootStart(m, i, now);
           // aim for dead center, with a miss spread that depends on the shooter
@@ -81,7 +84,10 @@
         const dx = CFG.HOOP.x - h.x, dy = CFG.HOOP.y - h.y, L = Math.hypot(dx, dy) || 1;
         const gap = m.mustClear ? profile.gap + 25 : profile.gap; // sag off while they clear it
         steer(m, i, { x: h.x + (dx / L) * gap, y: h.y + (dy / L) * gap });
-        if (dist(me, h) < CFG.PR * 2 + 10 && Math.random() < profile.aggression) E.steal(m, i, now);
+        if (dist(me, h) < CFG.PR * 2 + 10) {
+          if (m.rules.shove && Math.random() < (profile.shove || 0)) E.shove(m, i, now);
+          else if (Math.random() < profile.aggression) E.steal(m, i, now);
+        }
       } else if (b.state === "loose") {
         steer(m, i, b);
       } else {

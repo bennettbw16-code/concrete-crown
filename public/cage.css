@@ -1,0 +1,27 @@
+/* The Cage — chain-link everywhere */
+.cage-page {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(160,170,185,.06) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(-45deg, rgba(160,170,185,.06) 0 1px, transparent 1px 14px);
+  background-color: #111214;
+}
+.cage-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 26px; }
+.cage-rules div { background: var(--card); border: 1px solid #2e2e2e; border-left: 3px solid #e53935; border-radius: 10px; padding: 12px 14px; }
+.cage-rules b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.35rem; letter-spacing: 1px; }
+.cage-rules span { color: var(--muted); font-size: .82rem; }
+.cage-rules kbd, .controls kbd { display: inline-block; padding: 0 6px; border-radius: 4px; background: #2e2e2e; border: 1px solid #444; font-family: inherit; font-size: .75rem; font-weight: 800; }
+.name-line { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: .75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.name-line input { padding: 10px 18px; border-radius: 999px; border: 2px solid #444; background: #1c1c1c; color: var(--text); font-size: 1rem; width: 220px; }
+.name-line input:focus { outline: none; border-color: #e53935; }
+.pick-title { font-size: 1.8rem; text-align: center; margin: 26px 0 14px; }
+.opp-list::before { display: none; }
+.opp-list .stop::after { background: linear-gradient(120deg, #607d8b, #263238); }
+.level { display: inline-block; font-size: .65rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 8px; vertical-align: middle; font-family: "Inter", sans-serif; }
+.level.easy { background: #1f9e58; color: #fff; } .level.medium { background: #ff9800; color: #111; } .level.hard { background: #e53935; color: #fff; }
+.record { color: var(--yellow); font-size: .8rem; font-weight: 800; }
+.clock { font-family: var(--display); font-size: 1.6rem; color: var(--text); letter-spacing: 1px; }
+.clock.low { color: #ff5a5a; }
+#t-shove { background: #e53935; color: #fff; }
+.actions button { width: 72px; height: 72px; font-size: .8rem; }
+@media (max-width: 760px) { .cage-rules { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 460px) { .cage-rules { grid-template-columns: 1fr; } .name-line { flex-direction: column; } }

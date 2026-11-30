@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>The Cage — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="circuit.css">
+  <link rel="stylesheet" href="cage.css">
+</head>
+<body class="koc cage-page">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">The Cage</span>
+  </header>
+
+  <!-- PICK AN OPPONENT -->
+  <section class="screen" id="lobby" hidden>
+    <h1 class="screen-title">The Cage</h1>
+    <p class="screen-sub">Fenced in. No refs. No take-backs. Nobody leaves until somebody loses.</p>
+    <div class="cage-rules">
+      <div><b>No refs</b><span>Shove with <kbd>Q</kbd>. Knock the ball loose, or bump your defender off you.</span></div>
+      <div><b>Make it, take it</b><span>Score and you keep the ball.</span></div>
+      <div><b>No take-backs</b><span>Rebound or steal? Go straight back up. No clearing.</span></div>
+      <div><b>12-second shot clock</b><span>Hold it too long and it's their ball.</span></div>
+      <div><b>Rough rims</b><span>Misses kick out hard. Once in a while a bad shot rolls in.</span></div>
+      <div><b>First to 9</b><span>Win by 2.</span></div>
+    </div>
+    <label class="name-line">Your name <input id="name" maxlength="16" autocomplete="off" placeholder="Your name"></label>
+    <h2 class="pick-title">Pick who you're stepping in with</h2>
+    <ol class="route opp-list" id="opps"></ol>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game-screen" id="game" hidden>
+    <div class="court-wrap">
+      <div class="hud">
+        <div class="hud-side"><span class="hud-name" id="name0">—</span><span class="hud-score" id="score0">0</span></div>
+        <div class="hud-mid">TO 9 · WIN BY 2<br><span class="clock" id="clock">12</span></div>
+        <div class="hud-side right"><span class="hud-score" id="score1">0</span><span class="hud-name" id="name1">—</span></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="court"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div class="result-actions">
+            <button class="btn" id="rematch">Run it back</button>
+            <button class="btn btn-ghost" id="to-lobby">Pick another opponent</button>
+          </div>
+        </div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-shove">SHOVE</button>
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold Space, release in the green · <b>Steal</b> E · <b>Shove</b> Q</p>
+      <p class="quit-row"><button class="btn btn-ghost btn-small" id="quit">Leave the Cage</button></p>
+    </div>
+  </section>
+
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="controls.js"></script>
+  <script src="ai.js"></script>
+  <script src="cage.js"></script>
+</body>
+</html>

@@ -155,6 +155,9 @@ h1, h2, h3 { font-family: var(--display); letter-spacing: 1px; font-weight: 400;
   transition: transform .2s;
 }
 .court:hover { transform: scale(1.02); }
+.court-link { cursor: pointer; outline: 2px solid transparent; transition: transform .2s, outline-color .2s; }
+.court-link:hover { outline-color: #e53935; }
+.court-badge { position: absolute; top: 14px; left: 14px; background: #e53935; color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
 .court-1 { background: repeating-linear-gradient(45deg, #333 0 2px, transparent 2px 22px), repeating-linear-gradient(-45deg, #333 0 2px, transparent 2px 22px), linear-gradient(160deg, #3a4a5a, #1b232b); }
 .court-2 { background: linear-gradient(180deg, #ff9a5a 0%, #b5468b 55%, #2a1f3d 100%); }
 .court-3 { background: linear-gradient(180deg, #ffd23f 0%, #ff6b1a 45%, #1e5a7a 75%, #12384d 100%); }

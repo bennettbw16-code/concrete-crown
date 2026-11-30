@@ -1,5 +1,5 @@
 // Concrete Crown — keyboard + touch controls (shared by both game modes).
-// handlers: { canShoot(), onInput(keys), onShootStart(), onShootRelease(holdMs), onSteal() }
+// handlers: { canShoot(), onInput(keys), onShootStart(), onShootRelease(holdMs), onSteal(), onShove()? }
 (function (root) {
   function attach(h) {
     const keys = { up: false, down: false, left: false, right: false };
@@ -24,6 +24,7 @@
       if (KEYMAP[e.code]) { e.preventDefault(); if (!keys[KEYMAP[e.code]]) { keys[KEYMAP[e.code]] = true; input(); } }
       else if (e.code === "Space") { e.preventDefault(); if (!e.repeat) shootDown(); }
       else if (e.code === "KeyE") h.onSteal();
+      else if (e.code === "KeyQ" && h.onShove) h.onShove();
     });
     document.addEventListener("keyup", (e) => {
       if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = false; input(); }
@@ -42,6 +43,8 @@
       ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => shoot.addEventListener(ev, shootUp));
     }
     if (stl) stl.addEventListener("pointerdown", (e) => { e.preventDefault(); h.onSteal(); });
+    const shv = document.getElementById("t-shove");
+    if (shv && h.onShove) shv.addEventListener("pointerdown", (e) => { e.preventDefault(); h.onShove(); });
 
     ctl.cancel = () => { ctl.chargeStart = null; };
     return ctl;

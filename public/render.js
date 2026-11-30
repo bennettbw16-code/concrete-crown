@@ -75,6 +75,50 @@
       ctx.beginPath(); ctx.arc(HOOP.x, HOOP.y, 11, 0, Math.PI * 2); ctx.stroke();
     }
 
+    // The Cage: chain-link fence around the court, its shadow on the asphalt, graffiti, cracks, crowd outside
+    function drawCage(th) {
+      const { W, H } = CFG;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      ctx.strokeStyle = "rgba(0,0,0,.13)"; ctx.lineWidth = 1.3; // fence shadow
+      for (let k = -H; k < W; k += 15) {
+        ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + H, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(k + H, 0); ctx.lineTo(k, H); ctx.stroke();
+      }
+      ctx.translate(250, 330); ctx.rotate(-0.12); // graffiti tag
+      ctx.font = "84px 'Bebas Neue', Impact, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(229,57,53,.16)"; ctx.fillText("THE CAGE", 0, 0);
+      ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 2; ctx.strokeText("THE CAGE", 0, 0);
+      ctx.restore();
+      ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 1.5; // cracks
+      for (const crack of [[[60, 300], [85, 322], [80, 350], [104, 371]], [[400, 120], [420, 135], [448, 131], [462, 160]], [[330, 430], [350, 410], [372, 418]]]) {
+        ctx.beginPath(); crack.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+      }
+      // crowd pressed up against the fence, above the baseline
+      for (let k = 0; k < 22; k++) {
+        const x = 12 + k * 23 + (k % 2) * 6, y = -24 - (k % 3) * 11, bob = Math.sin(performance.now() / 260 + k) * 1.5;
+        ctx.fillStyle = ["#121317", "#191a20", "#22232b"][k % 3];
+        ctx.beginPath(); ctx.ellipse(x, y + 7 + bob, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = SKIN[k % SKIN.length]; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.arc(x, y + bob, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      }
+      // the fence itself: mesh strips + posts + top rail
+      const strip = (x, y, w, h) => {
+        ctx.fillStyle = "rgba(150,160,175,.10)"; ctx.fillRect(x, y, w, h);
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        ctx.strokeStyle = "rgba(190,200,215,.45)"; ctx.lineWidth = 0.8;
+        for (let k = -h; k < w + h; k += 5) { // diamond mesh
+          ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + k + h, y + h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x + k + h, y); ctx.lineTo(x + k, y + h); ctx.stroke();
+        }
+        ctx.restore();
+      };
+      strip(0, -10, W, 7); strip(0, -3, 5, H + 3); strip(W - 5, -3, 5, H + 3); strip(0, H - 5, W, 5);
+      ctx.fillStyle = "#6d7682";
+      for (let x = 0; x <= W; x += 62.5) { ctx.fillRect(x - 3, -11, 6, 9); ctx.fillRect(x - 3, H - 6, 6, 6); }
+      for (let y = 50; y < H; y += 70) { ctx.fillRect(-1, y - 3, 6, 6); ctx.fillRect(W - 5, y - 3, 6, 6); }
+    }
+
     function updateAnim(key, p) {
       let a = anim[key];
       if (!a) a = anim[key] = { face: p.x < 250 ? 1 : -1, walk: 0, moving: 0, lx: p.x, ly: p.y, handDip: 0 };
@@ -89,7 +133,7 @@
     const scaleAtFeet = (p) => { ctx.save(); ctx.translate(p.x, p.y + 8); ctx.scale(FIG, FIG); ctx.translate(-p.x, -(p.y + 8)); };
 
     // pose: "idle" | "dribble" | "shoot" | "defend"
-    function drawPlayer(p, lk, label, isMe, isKing, a, pose, jump) {
+    function drawPlayer(p, lk, label, isMe, isKing, a, pose, jump, stunned) {
       scaleAtFeet(p);
       const x = p.x, g = p.y + 8;          // g = where the feet touch the ground
       const c = pose === "defend" ? 3 : 0; // crouch
@@ -147,6 +191,11 @@
       ctx.beginPath(); ctx.arc(x + f * 3.2, hy + 0.5, 1.1, 0, Math.PI * 2); ctx.fill();
       if (isKing) { ctx.font = "13px sans-serif"; ctx.fillText("👑", x, hy - 9); }
 
+      if (stunned) { // dazed after a shove
+        const t = performance.now() / 120;
+        ctx.font = "8px sans-serif";
+        for (let k = 0; k < 3; k++) ctx.fillText("⭐", x + Math.cos(t + k * 2.1) * 10, hy - 8 + Math.sin(t + k * 2.1) * 3);
+      }
       const lift = (isKing ? 12 : 0) + (pose === "shoot" ? 18 : 0); // keep the name clear of the crown and a raised ball
       ctx.font = "bold 12px Inter, sans-serif"; ctx.fillStyle = "#fff";
       ctx.fillText(label, x, hy - 12 - lift);
@@ -207,8 +256,10 @@
       const th = { ...DEFAULT_THEME, ...(opts.theme || {}) };
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
       ctx.fillStyle = th.floor; ctx.fillRect(0, 0, CFG.W, CFG.H + TOP);
+      if (th.cage) { ctx.fillStyle = th.outside || "#17181c"; ctx.fillRect(0, 0, CFG.W, TOP - 10); }
       ctx.translate(0, TOP);
       drawCourt(th);
+      if (th.cage) drawCage(th);
       if (!state) { display = null; return; }
 
       const keys = opts.keys || [0, 1];
@@ -242,7 +293,7 @@
       for (const { i, a, pose, jump } of people) {
         const lk = (opts.looks && opts.looks[i]) || lookFor(i + 1, i);
         const label = (opts.names ? opts.names[i] : "") + (i === mi ? " (you)" : "");
-        drawPlayer(display.pos[i], lk, label, i === mi, opts.kingIdx === i, a, pose, jump);
+        drawPlayer(display.pos[i], lk, label, i === mi, opts.kingIdx === i, a, pose, jump, state.stunned && state.stunned[i]);
         if (b.state === "held" && b.owner === i) drawHeldBall(display.pos[i], a, pose, jump, now);
       }
       if (b.state !== "held") drawLooseOrFlying(display.ball, now);
