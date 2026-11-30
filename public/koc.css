@@ -34,7 +34,7 @@ body.koc { min-height: 100vh; }
 .koc-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 5vw; border-bottom: 1px solid #2a2a2a; }
 .online { color: var(--green); font-size: .85rem; font-weight: 600; }
 .koc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; max-width: 1100px; margin: 24px auto; padding: 0 16px; }
-.court-wrap { min-width: 0; }
+.court-wrap { min-width: 0; width: 100%; max-width: max(300px, calc((100vh - 200px) * 0.9)); margin: 0 auto; } /* keep the whole court on screen */
 
 .hud { display: flex; align-items: center; justify-content: space-between; background: #0b0b0b; border: 1px solid #2e2e2e; border-radius: var(--radius) var(--radius) 0 0; padding: 10px 16px; font-family: var(--display); }
 .hud-side { display: flex; align-items: center; gap: 12px; min-width: 0; }

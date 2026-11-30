@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>City Circuit — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="circuit.css">
+</head>
+<body class="koc">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">City Circuit</span>
+  </header>
+
+  <!-- CREATE YOUR BALLER -->
+  <section class="screen" id="create" hidden>
+    <h1 class="screen-title">Create your baller</h1>
+    <p class="screen-sub">Every legend starts on their home block.</p>
+    <div class="create-box">
+      <canvas id="preview" width="240" height="240" aria-hidden="true"></canvas>
+      <form id="create-form" class="create-form">
+        <label>Name
+          <input id="c-name" maxlength="16" placeholder="Your baller name" autocomplete="off" required>
+        </label>
+        <fieldset><legend>Skin tone</legend><div class="swatches" id="c-skin"></div></fieldset>
+        <fieldset><legend>Jersey</legend><div class="swatches" id="c-jersey"></div></fieldset>
+        <button class="btn" type="submit">Hit the streets</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- CITY MAP -->
+  <section class="screen" id="map" hidden>
+    <h1 class="screen-title">City Circuit</h1>
+    <p class="screen-sub" id="map-sub"></p>
+    <ol class="route" id="route"></ol>
+    <div class="map-actions">
+      <button class="btn btn-ghost btn-small" id="edit-baller">Edit baller</button>
+      <button class="btn btn-ghost btn-small" id="reset">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- VERSUS / LOADING -->
+  <section class="screen versus" id="versus" hidden>
+    <p class="vs-court" id="vs-court"></p>
+    <div class="vs-row">
+      <div class="vs-side"><span class="vs-label">You</span><span class="vs-name" id="vs-you"></span></div>
+      <span class="vs-x">VS</span>
+      <div class="vs-side"><span class="vs-label" id="vs-title"></span><span class="vs-name opp" id="vs-opp"></span></div>
+    </div>
+    <p class="vs-bio" id="vs-bio"></p>
+    <blockquote class="vs-quote" id="vs-quote"></blockquote>
+    <p class="vs-rules" id="vs-rules"></p>
+    <div class="vs-loading" id="vs-loading">
+      <div class="loader-ball small"></div>
+      <p class="loader-status" id="vs-status">Heading to the court…</p>
+      <div class="loader-bar"><span id="vs-fill"></span></div>
+    </div>
+    <div class="vs-actions" id="vs-actions" hidden>
+      <button class="btn" id="vs-play">Ball up</button>
+      <button class="btn btn-ghost" id="vs-back">Back to map</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen game-screen" id="game" hidden>
+    <div class="court-wrap">
+      <div class="hud">
+        <div class="hud-side"><span class="hud-name" id="name0">—</span><span class="hud-score" id="score0">0</span></div>
+        <div class="hud-mid"><span id="hud-court"></span><br>FIRST TO <span id="win-score">7</span></div>
+        <div class="hud-side right"><span class="hud-score" id="score1">0</span><span class="hud-name" id="name1">—</span></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="court"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+        <div class="result" id="result" hidden>
+          <h2 id="result-title"></h2>
+          <p id="result-text"></p>
+          <div class="result-actions" id="result-actions"></div>
+        </div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold Space, release in the green (middle) · <b>Steal</b> E</p>
+      <p class="quit-row"><button class="btn btn-ghost btn-small" id="quit">Quit to map</button></p>
+    </div>
+  </section>
+
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="controls.js"></script>
+  <script src="ai.js"></script>
+  <script src="circuit.js"></script>
+</body>
+</html>

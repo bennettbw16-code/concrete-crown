@@ -9,7 +9,10 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. Click **King of the Court** under Game Modes. To try multiplayer alone, open the page in two browser windows.
+Open http://localhost:3000. Under Game Modes:
+
+- **King of the Court**: live 1v1 against real players online, winner stays on. To try it alone, open the page in two browser windows.
+- **City Circuit**: single-player story mode. Create your baller, then beat five CPU rivals court by court to become King of the City. Progress is saved in your browser.
 
 ## Put it online so anyone can play
 
@@ -17,8 +20,12 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 
 ## Files
 
-- `server.js`: serves the website, runs the line of waiting players, and runs every match (movement, shots, steals, scoring).
+- `server.js`: serves the website and runs online King of the Court (line of players, matches).
+- `public/engine.js`: the game rules (movement, shot meter, steals, scoring). Shared by both modes.
+- `public/render.js`: draws the court, players and ball. `public/controls.js`: keyboard and touch controls.
+- `public/ai.js`: the CPU opponent used in City Circuit.
 - `public/index.html`, `styles.css`, `script.js`: the homepage.
-- `public/koc.html`, `koc.css`, `koc.js`: the King of the Court loading screen, lobby and court.
+- `public/koc.html`, `koc.css`, `koc.js`: King of the Court (online).
+- `public/circuit.html`, `circuit.css`, `circuit.js`: City Circuit (story mode).
 
-Game settings (score to win, shot meter timing, court size) are in `CFG` at the top of `server.js`.
+Game settings (score to win, shot meter timing, court size) are in `CFG` at the top of `public/engine.js`. City Circuit's courts, opponents, their lines and their difficulty are in the `STOPS` list at the top of `public/circuit.js`.
