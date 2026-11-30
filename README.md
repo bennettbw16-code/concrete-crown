@@ -25,7 +25,21 @@ Open http://localhost:3000. Under Game Modes:
 - **Locker Room** (`locker.html`): customize your own baller (hairstyles, hair colors, jerseys, shoes, headbands, wristbands, goggles, chain) and train their stats with coins; browse 96 original ballers in 16 crews, unlock them with coins and play as any of them. Stats give a small edge in the solo modes; online King of the Court uses looks only.
 - **Rewarded ads**: free coins (10 a day), a mystery chest every 4 hours, and "double your coins" after every game. The reward is only given when the ad is watched to the end.
   To show real ads, get approved for Google's H5 Games Ads (Ad Placement API) and put your publisher ID in `AD_CLIENT` at the top of `public/ads.js`. Until then a clearly labelled TEST AD stands in.
-- Everything is saved in the player's browser, so coins can't move between devices, and a determined player could edit their own coin count. A real economy (and real-money purchases) would need player accounts and a server-side save.
+- **Buy coins with real money** (Locker Room → Coins): five packs from $0.99 (500) to $19.99 (15,000), paid through Stripe Checkout. See "Turning on the coin store" below.
+- Coins are saved in the player's browser. Bought coins can be restored on any device with the player's recovery code (shown under the coin packs). A determined player could still edit their own coin count, since spending happens in the browser; accounts with a server-side wallet would close that gap.
+
+## Turning on the coin store (Stripe)
+
+1. Create a free account at stripe.com.
+2. In the Stripe dashboard, under Developers → API keys, copy the **secret key**. Start with the test key (`sk_test_…`).
+3. On your host (e.g. Render → your service → Environment), add:
+   - `STRIPE_SECRET_KEY` = your secret key
+   - `PUBLIC_URL` = your site's address, e.g. `https://concrete-crown.onrender.com`
+   - optional `STORE_CURRENCY` = e.g. `usd` (default), `eur`, `gbp`
+4. Redeploy. The "Buy coins" section appears in the Locker Room. In test mode, pay with card 4242 4242 4242 4242, any future date, any CVC.
+5. When you're ready for real money: finish Stripe's account activation, swap in the live key (`sk_live_…`), and add Terms of Service, a privacy policy and a refund policy to the site.
+
+Pack sizes and prices are in `store.js` (`PACKS`). Stripe's records are the purchase history, so no database is needed. Refunds you give in the Stripe dashboard aren't restored to a player's coins.
 
 ## Put it online so anyone can play
 
@@ -34,6 +48,7 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 ## Files
 
 - `server.js`: serves the website and runs online King of the Court (line of players, matches).
+- `store.js`: the coin store's server side (coin packs, Stripe Checkout, confirming and restoring purchases).
 - `public/engine.js`: the game rules (movement, shot meter, steals, scoring, free throws, house-rule switches). Handles 1v1 and free-for-alls; shared by every mode except the Dunk Contest.
 - `public/render.js`: draws the court, players and ball. `public/controls.js`: keyboard and touch controls.
 - `public/ai.js`: the CPU opponent used in City Circuit.

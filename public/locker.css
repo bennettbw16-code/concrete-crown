@@ -74,3 +74,25 @@
   .coin-cards { grid-template-columns: 1fr; }
   .earn td:first-child { white-space: normal; }
 }
+
+/* coin store */
+.packs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.pack { position: relative; background: linear-gradient(180deg, #2a2210, var(--card)); border: 2px solid #4a3c12; border-radius: 14px; padding: 18px 10px 12px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.pack.tagged { border-color: var(--yellow); }
+.pack-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: #111; font-size: .65rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.pack-ic { font-size: 1.6rem; letter-spacing: -6px; }
+.pack-coins { font-family: var(--display); font-size: 2rem; color: var(--yellow); font-weight: 400; line-height: 1; }
+.pack-name { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.pack-bonus { color: var(--green); font-size: .72rem; font-weight: 800; }
+.pack .btn { margin-top: 8px; width: 100%; padding: 10px; }
+.store-test { background: #10263a; border: 1px solid #2a6aa0; color: #9fd3ff; border-radius: 10px; padding: 10px 14px; font-size: .82rem; margin-bottom: 12px; }
+.store-fine { color: var(--muted); font-size: .72rem; margin: 10px 0 14px; }
+.recovery { display: flex; gap: 18px; justify-content: space-between; flex-wrap: wrap; background: var(--card); border: 1px solid #2e2e2e; border-radius: 12px; padding: 14px 16px; }
+.recovery > div:first-child { flex: 1 1 280px; }
+.recovery b { font-size: .9rem; }
+.recovery p { color: var(--muted); font-size: .78rem; margin: 4px 0 8px; }
+.recovery code { font-family: ui-monospace, monospace; font-size: 1rem; letter-spacing: 1px; background: #111; padding: 6px 10px; border-radius: 6px; color: var(--yellow); }
+.restore { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.restore input { padding: 9px 14px; border-radius: 999px; border: 2px solid #444; background: #1c1c1c; color: var(--text); font-family: ui-monospace, monospace; width: 210px; text-transform: uppercase; }
+@media (max-width: 1000px) { .packs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

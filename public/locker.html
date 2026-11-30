@@ -30,7 +30,7 @@
       <div class="lk-tabs" role="tablist">
         <button role="tab" data-tab="customize" aria-selected="true">Customize</button>
         <button role="tab" data-tab="roster" aria-selected="false">Roster</button>
-        <button role="tab" data-tab="coins" aria-selected="false">Free coins</button>
+        <button role="tab" data-tab="coins" aria-selected="false">Coins</button>
       </div>
 
       <div class="lk-panel" id="tab-customize">
@@ -56,6 +56,24 @@
       </div>
 
       <div class="lk-panel" id="tab-coins" hidden>
+        <div id="store" hidden>
+          <h3 class="lk-h">Buy coins</h3>
+          <p class="store-test" id="store-test" hidden>Test mode: use Stripe's test card 4242 4242 4242 4242, any future date, any CVC. No real money moves.</p>
+          <div class="packs" id="packs"></div>
+          <p class="store-fine">Payments are handled securely by Stripe; your card details never touch this site. Coins can only be used in Concrete Crown and have no cash value. Under 18? Ask a parent or guardian before buying.</p>
+          <div class="recovery">
+            <div>
+              <b>Your recovery code</b>
+              <p>Keep it somewhere safe. If you switch devices or clear your browser, enter it to get back every coin pack you've bought.</p>
+              <code id="rc"></code> <button class="btn btn-ghost btn-small" id="rc-copy">Copy</button>
+            </div>
+            <div class="restore">
+              <input id="rc-in" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Recovery code" autocomplete="off">
+              <button class="btn btn-small" id="rc-restore">Restore purchases</button>
+            </div>
+          </div>
+          <h3 class="lk-h">Or earn them free</h3>
+        </div>
         <div class="coin-cards">
           <div class="coin-card">
             <span class="cc-icon">🪙</span><h3>Free coins</h3>

@@ -145,6 +145,7 @@ $("crew-next").addEventListener("click", () => { crewIdx = (crewIdx + 1) % RO.CR
 // ---------- Free coins ----------
 function renderCoins() {
   $("ad-amount").textContent = PR.AD_COINS;
+  if ($("rc")) $("rc").textContent = PR.recoveryCode;
   const left = PR.adsLeft();
   $("ad-left").textContent = `${left} of 10 left today`;
   $("ad-coins").disabled = left <= 0;
@@ -158,6 +159,33 @@ function renderCoins() {
 $("ad-coins").addEventListener("click", () => PR.adFreeCoins());
 $("ad-chest").addEventListener("click", () => PR.adChest());
 setInterval(renderCoins, 30000);
+
+// ---------- Coin store ----------
+(async function storeSetup() {
+  const info = await PR.store();
+  $("rc").textContent = PR.recoveryCode;
+  if (!info.enabled) return; // store not switched on: only the free ways to earn show
+  $("store").hidden = false;
+  $("store-test").hidden = !info.test;
+  const money = new Intl.NumberFormat(undefined, { style: "currency", currency: info.currency.toUpperCase() });
+  const per = Math.min(...info.packs.map((p) => p.price / p.coins));
+  for (const p of info.packs) {
+    const card = document.createElement("div");
+    card.className = "pack" + (p.tag ? " tagged" : "");
+    const icons = p.coins >= 7000 ? "🪙🪙🪙" : p.coins >= 1200 ? "🪙🪙" : "🪙";
+    card.innerHTML = `${p.tag ? `<span class="pack-tag">${p.tag}</span>` : ""}<span class="pack-ic">${icons}</span>
+      <b class="pack-coins">${p.coins.toLocaleString()}</b><span class="pack-name"></span>${p.bonus ? `<span class="pack-bonus">${p.bonus}</span>` : ""}`;
+    card.querySelector(".pack-name").textContent = p.name;
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = money.format(p.price / 100);
+    b.addEventListener("click", async () => { b.disabled = true; b.textContent = "Opening checkout…"; await PR.buyPack(p.id); b.disabled = false; b.textContent = money.format(p.price / 100); });
+    card.appendChild(b);
+    $("packs").appendChild(card);
+  }
+  if (new URL(location.href).searchParams.has("paid") || new URL(location.href).searchParams.has("canceled")) { openTab("coins"); await PR.claimReturn(); }
+})();
+$("rc-copy").addEventListener("click", () => { navigator.clipboard?.writeText(PR.recoveryCode).then(() => PR.toast("Recovery code copied"), () => {}); });
+$("rc-restore").addEventListener("click", () => PR.restore($("rc-in").value || PR.recoveryCode));
 
 // ---------- Everything redraws when the profile changes ----------
 function renderAll() {

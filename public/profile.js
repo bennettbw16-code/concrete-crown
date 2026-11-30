@@ -66,6 +66,7 @@
     active: "custom",
     daily: { last: "", streak: 0 },
     ads: { day: "", count: 0, chestAt: 0 },
+    purchase: { player: "", credited: {} }, // coin-store recovery code + payments already turned into coins
   });
   let P = fresh();
   try {
@@ -79,6 +80,13 @@
     }
   } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} render(); };
+  if (!P.purchase || !P.purchase.player) { // recovery code: 4 groups of 4, e.g. K7QM-2XPA-9RTE-WB4C
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint32Array(16);
+    (root.crypto || {}).getRandomValues ? root.crypto.getRandomValues(r) : r.forEach((_, i) => (r[i] = Math.random() * 1e9));
+    const c = [...r].map((x) => A[x % A.length]).join("");
+    P.purchase = { player: `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}-${c.slice(12)}`, credited: (P.purchase && P.purchase.credited) || {} };
+    try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {}
+  }
 
   // ---------- Who you are ----------
   const item = (cat, id) => SHOP[cat].find((x) => x.id === id) || SHOP[cat][0];
@@ -195,6 +203,51 @@
     container.appendChild(b);
   }
 
+  // ---------- Coin store (real money, via Stripe on the server) ----------
+  let storeInfo = null;
+  async function store() {
+    if (storeInfo) return storeInfo;
+    try { const r = await fetch("/api/store/packs"); storeInfo = r.ok ? await r.json() : { enabled: false, packs: [] }; }
+    catch { storeInfo = { enabled: false, packs: [] }; }
+    return storeInfo;
+  }
+  async function buyPack(id) {
+    const r = await fetch("/api/store/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack: id, player: P.purchase.player }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.url) { toast(d.error || "Couldn't open checkout. Try again."); return; }
+    location.href = d.url; // Stripe's secure checkout page
+  }
+  function applyCredits(list, quiet) {
+    let total = 0;
+    for (const c of list || []) if (c && c.id && !P.purchase.credited[c.id]) { P.purchase.credited[c.id] = true; total += c.coins; }
+    if (total) earn(total, "Purchase — thank you!");
+    else if (!quiet) toast("No new purchases to restore.");
+    return total;
+  }
+  async function claimReturn() { // back from checkout: ?paid=<session id>
+    const u = new URL(location.href), sid = u.searchParams.get("paid");
+    if (u.searchParams.has("canceled")) toast("Checkout canceled — you weren't charged.");
+    u.searchParams.delete("paid"); u.searchParams.delete("canceled");
+    if (u.href !== location.href) history.replaceState(null, "", u.pathname + u.search + u.hash);
+    if (!sid) return;
+    try {
+      const r = await fetch(`/api/store/claim?session=${encodeURIComponent(sid)}&player=${encodeURIComponent(P.purchase.player)}`);
+      const d = await r.json();
+      if (!applyCredits(d.credits, true)) toast("Payment is still processing — your coins will appear shortly. Use Restore purchases if they don't.");
+    } catch { toast("Couldn't confirm your payment yet — use Restore purchases in a minute."); }
+  }
+  async function restore(code) {
+    code = String(code || P.purchase.player).trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(code)) { toast("That recovery code doesn't look right."); return; }
+    try {
+      const r = await fetch(`/api/store/history?player=${encodeURIComponent(code)}`);
+      const d = await r.json();
+      if (!r.ok) { toast(d.error || "Couldn't restore right now."); return; }
+      if (code !== P.purchase.player) { P.purchase.player = code; save(); } // future purchases go to this code too
+      applyCredits(d.credits, false);
+    } catch { toast("Couldn't reach the store — try again."); }
+  }
+
   // ---------- Buying things ----------
   function buy(cat, id) {
     const it = item(cat, id);
@@ -229,6 +282,7 @@
     SHOP, TRAIN, STAT_NAMES, get data() { return P; }, get coins() { return P.coins; },
     active, mods, customLook, customStats, owns, item, buy, equip, train, unlock, isUnlocked, setActive, setName, setNum,
     earn, spend, toast, adFreeCoins, adChest, chestReady, adsLeft, offerDouble, AD_COINS,
+    store, buyPack, claimReturn, restore, get recoveryCode() { return P.purchase.player; },
   };
 
   const start = () => { mountHeader(); daily(); };

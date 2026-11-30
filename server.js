@@ -4,6 +4,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { WebSocketServer } = require("ws");
+const store = require("./store.js");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
@@ -17,6 +18,7 @@ const server = http.createServer((req, res) => {
   let urlPath;
   try { urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname); }
   catch { res.writeHead(400); return res.end(); }
+  if (urlPath.startsWith("/api/store")) { store.handle(req, res, urlPath); return; } // coin store (Stripe)
   if (urlPath === "/") urlPath = "/index.html";
   const file = path.normalize(path.join(PUBLIC, urlPath));
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
