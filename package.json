@@ -1,0 +1,15 @@
+{
+  "name": "concrete-crown",
+  "version": "1.0.0",
+  "description": "Streetball game website with live King of the Court multiplayer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>King of the Court — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+</head>
+<body class="koc">
+  <!-- LOADING / NAME SCREEN -->
+  <div class="overlay" id="loading">
+    <div class="loader-ball"></div>
+    <div class="loader-shadow"></div>
+    <h1>King of the Court</h1>
+    <p class="loader-status" id="loader-status">Connecting to the court…</p>
+    <div class="loader-bar"><span id="loader-fill"></span></div>
+    <form id="name-form" class="name-form" hidden>
+      <input id="name-input" maxlength="16" placeholder="Your baller name" autocomplete="off" required aria-label="Baller name">
+      <button class="btn" type="submit">Get in line</button>
+    </form>
+    <p class="loader-tip" id="loader-tip"></p>
+    <a href="index.html" class="back">← Back to site</a>
+  </div>
+
+  <!-- GAME -->
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="online" id="online">● 0 online</span>
+  </header>
+
+  <div class="koc-layout">
+    <div class="court-wrap">
+      <div class="hud">
+        <div class="hud-side"><span class="hud-name" id="name0">—</span><span class="hud-score" id="score0">0</span></div>
+        <div class="hud-mid">FIRST TO <span id="win-score">7</span></div>
+        <div class="hud-side right"><span class="hud-score" id="score1">0</span><span class="hud-name" id="name1">—</span></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="court" width="500" height="470"></canvas>
+        <div class="center-msg" id="center-msg"></div>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="touch" id="touch">
+        <div class="dpad">
+          <button data-dir="up">▲</button><button data-dir="left">◀</button>
+          <button data-dir="right">▶</button><button data-dir="down">▼</button>
+        </div>
+        <div class="actions">
+          <button id="t-steal">STEAL</button>
+          <button id="t-shoot">SHOOT</button>
+        </div>
+      </div>
+      <p class="controls"><b>Move</b> WASD / arrows · <b>Shoot</b> hold &amp; release Space in the green · <b>Steal</b> E</p>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>👑 The King</h2>
+        <p id="king" class="king">No king yet</p>
+      </div>
+      <div class="panel">
+        <h2>Next up</h2>
+        <p class="you-status" id="you-status"></p>
+        <ol id="queue" class="queue"></ol>
+      </div>
+      <div class="panel">
+        <h2>Longest reigns</h2>
+        <ol id="hof" class="queue"></ol>
+      </div>
+      <div class="panel rules">
+        <h2>House rules</h2>
+        <ul>
+          <li>1v1, winner stays on. Loser goes to the back of the line.</li>
+          <li>Inside the arc = 1, outside = 2. First to 7.</li>
+          <li>After a make, the other player checks it up.</li>
+          <li>Defensive rebound or steal? Take it back past the arc.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script src="koc.js"></script>
+</body>
+</html>

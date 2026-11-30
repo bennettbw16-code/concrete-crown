@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concrete Crown — Streetball</title>
+  <meta name="description" content="Concrete Crown: a 3-on-3 streetball game. Run the court, build your crew, take the crown.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <a href="#top" class="logo">CONCRETE<span>CROWN</span></a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#modes">Modes</a>
+      <a href="#courts">Courts</a>
+      <a href="#ballers">Ballers</a>
+      <a href="#play">Shootaround</a>
+      <a href="#signup" class="btn btn-small">Get Early Access</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">3-on-3 · No refs · No mercy</p>
+        <h1>Run the court.<br><span class="accent">Take the crown.</span></h1>
+        <p class="lead">Concrete Crown is an arcade streetball game where every crossover, alley-oop and trash-talk line builds your rep. Win your block, then win the city.</p>
+        <div class="hero-cta">
+          <a href="#signup" class="btn">Get Early Access</a>
+          <a href="#play" class="btn btn-ghost">Try a Shootaround</a>
+        </div>
+        <ul class="platforms">
+          <li>PC</li><li>Console</li><li>Mobile</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hoop">
+          <div class="backboard"><div class="square"></div></div>
+          <div class="rim"></div>
+          <div class="net"></div>
+        </div>
+        <div class="ball bounce"></div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="section">
+      <h2 class="section-title">Built for the blacktop</h2>
+      <div class="grid grid-3">
+        <article class="card">
+          <div class="card-icon">🏀</div>
+          <h3>Flow-based handles</h3>
+          <p>Chain dribble moves into combos. Land the timing and your defender hits the pavement.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🔥</div>
+          <h3>Rep meter</h3>
+          <p>Style points fill your Rep meter. Max it out to unlock a Crown Move only you can pull off.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">👟</div>
+          <h3>Custom crew</h3>
+          <p>Recruit ballers from across the city, fit them in your gear and build a crew with chemistry.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🎙️</div>
+          <h3>Live commentary</h3>
+          <p>A courtside MC hypes up your best plays — and roasts your airballs.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🌆</div>
+          <h3>Day / night courts</h3>
+          <p>Courts change with time and weather. Rain makes the ball slick; night games draw bigger crowds.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🌐</div>
+          <h3>Online pickup</h3>
+          <p>Jump into a pickup run with players nearby or squad up with friends for ranked 3v3.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- MODES -->
+    <section id="modes" class="section section-dark">
+      <h2 class="section-title">Game modes</h2>
+      <div class="modes">
+        <a class="mode mode-live" href="koc.html">
+          <span class="mode-num">01</span>
+          <div>
+            <h3>King of the Court <span class="live-badge">● Play live</span></h3>
+            <p>Winners stay on. Hold the court as long as you can against wave after wave of real challengers.</p>
+          </div>
+          <span class="mode-go">Play →</span>
+        </a>
+        <div class="mode">
+          <span class="mode-num">02</span>
+          <div>
+            <h3>21</h3>
+            <p>Every baller for themselves. First to exactly 21 wins — go over and you drop back to 11.</p>
+          </div>
+        </div>
+        <div class="mode">
+          <span class="mode-num">03</span>
+          <div>
+            <h3>City Circuit</h3>
+            <p>The story mode. Start on your home block and battle through every borough to claim the crown.</p>
+          </div>
+        </div>
+        <div class="mode">
+          <span class="mode-num">04</span>
+          <div>
+            <h3>Dunk Contest</h3>
+            <p>Props, partners and pure creativity. Judges score your flight, flair and finish.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COURTS -->
+    <section id="courts" class="section">
+      <h2 class="section-title">Iconic courts</h2>
+      <div class="grid grid-3">
+        <article class="court court-1">
+          <div class="court-label"><h3>The Cage</h3><p>Chain-link fence, tight space, rough rims.</p></div>
+        </article>
+        <article class="court court-2">
+          <div class="court-label"><h3>Rooftop 9</h3><p>Skyline views and a long fall if you lose.</p></div>
+        </article>
+        <article class="court court-3">
+          <div class="court-label"><h3>Pier Park</h3><p>Sunset runs by the water, crowd on the boardwalk.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- BALLERS -->
+    <section id="ballers" class="section section-dark">
+      <h2 class="section-title">Meet the ballers</h2>
+      <div class="grid grid-4" id="baller-grid"><!-- filled by script.js --></div>
+    </section>
+
+    <!-- MINI GAME -->
+    <section id="play" class="section">
+      <h2 class="section-title">Shootaround</h2>
+      <p class="section-sub">Stop the meter in the green zone to sink the shot. How long can you keep your streak?</p>
+      <div class="shoot">
+        <div class="scoreboard">
+          <div><span class="label">Score</span><span id="score">0</span></div>
+          <div><span class="label">Streak</span><span id="streak">0</span></div>
+          <div><span class="label">Best</span><span id="best">0</span></div>
+        </div>
+        <div class="meter" id="meter">
+          <div class="meter-zone" id="zone"></div>
+          <div class="meter-needle" id="needle"></div>
+        </div>
+        <p class="shot-result" id="result" aria-live="polite">Press SHOOT or the spacebar</p>
+        <button class="btn" id="shoot-btn">Shoot</button>
+      </div>
+    </section>
+
+    <!-- SIGNUP -->
+    <section id="signup" class="section signup">
+      <h2 class="section-title">Get on the list</h2>
+      <p class="section-sub">Sign up for early access and news.</p>
+      <form id="signup-form" class="signup-form">
+        <input type="email" name="email" placeholder="you@example.com" required aria-label="Email address">
+        <button type="submit" class="btn">Sign up</button>
+      </form>
+      <p id="signup-msg" class="signup-msg" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year"></span> Concrete Crown. All rights reserved.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
