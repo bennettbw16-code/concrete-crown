@@ -34,8 +34,11 @@ const CFG = {
   ARC: 200,                    // shots beyond this distance are worth 2
   PR: 14,                      // player radius
   WIN_SCORE: 7,
-  METER_MS: 800,               // time for the shot meter to fill
-  GREEN: [0.78, 0.92],         // green release window (fraction of meter)
+  METER_MS: 1300,              // time for the needle to go from bottom to top of the meter
+  // meter zones, bottom to top: red | orange | GREEN | orange | red  (fractions of the meter)
+  GREEN: [0.43, 0.57],         // green release window, centered
+  ORANGE: 0.12,                // orange band on each side of the green
+  PERFECT: 0.5,                // dead center = perfect release
 };
 const TICK_MS = 1000 / 30;
 const SPEED = 5, HANDLER_SPEED = 4.4;
@@ -151,7 +154,7 @@ function release(i, holdMs) {
 
   // trust the client's hold time (it matches what the player saw) but never more than the server measured + lag allowance
   const serverHold = Date.now() - start;
-  const hold = Math.max(0, Math.min(Number(holdMs) || 0, serverHold + 150, CFG.METER_MS * 1.2));
+  const hold = Math.max(0, Math.min(Number(holdMs) || 0, serverHold + 150, CFG.METER_MS));
   const v = hold / CFG.METER_MS;
   const me = g.pos[i], opp = g.pos[1 - i];
   const d = dist(me, CFG.HOOP);
@@ -161,9 +164,9 @@ function release(i, holdMs) {
 
   let chance, label;
   if (d < 45) { chance = 0.85; label = "Layup"; }
-  else if (Math.abs(v - 0.85) < 0.025) { chance = 0.93; label = "PERFECT release"; }
+  else if (Math.abs(v - CFG.PERFECT) < 0.015) { chance = 0.93; label = "PERFECT release"; }
   else if (v >= CFG.GREEN[0] && v <= CFG.GREEN[1]) { chance = 0.72; label = "Good release"; }
-  else if (v >= CFG.GREEN[0] - 0.12 && v <= CFG.GREEN[1] + 0.08) { chance = 0.3; label = v < CFG.GREEN[0] ? "Early" : "Late"; }
+  else if (v >= CFG.GREEN[0] - CFG.ORANGE && v <= CFG.GREEN[1] + CFG.ORANGE) { chance = 0.3; label = v < CFG.GREEN[0] ? "Early" : "Late"; }
   else { chance = 0.08; label = v < CFG.GREEN[0] ? "Way early" : "Way late"; }
   if (d > CFG.ARC) chance *= 0.85;
   if (d > CFG.ARC + 60) chance *= 0.6;
@@ -229,7 +232,7 @@ function step() {
       send(clients.get(g.ids[ball.owner])?.ws, { t: "event", text: "Cleared ✔", kind: "info" });
     }
     const c = g.charging[ball.owner];
-    if (c !== null && now - c > CFG.METER_MS * 1.2) release(ball.owner, CFG.METER_MS * 1.2); // held too long
+    if (c !== null && now - c > CFG.METER_MS) release(ball.owner, CFG.METER_MS); // needle hit the top
   } else if (ball.state === "flight") {
     ball.t += TICK_MS / ball.dur;
     const t = Math.min(ball.t, 1);

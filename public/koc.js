@@ -310,14 +310,24 @@ function drawLooseOrFlying(b, now) {
 }
 
 function drawMeter(p) {
-  const v = Math.min((performance.now() - chargeStart) / CFG.METER_MS, 1.2);
-  const w = 60, h = 10, x = p.x + 26, y = p.y - 76;
-  ctx.fillStyle = "#111"; ctx.fillRect(x - 2, y - 2, h + 4, w + 4);
-  ctx.fillStyle = "#3ddc84";
-  const g0 = CFG.GREEN[0] / 1.2, g1 = CFG.GREEN[1] / 1.2;
-  ctx.fillRect(x, y + w * (1 - g1), h, w * (g1 - g0));
-  ctx.fillStyle = v > CFG.GREEN[1] ? "#ff5a5a" : "#fff";
-  ctx.fillRect(x, y + w * (1 - v / 1.2) - 2, h, 4);
+  // vertical meter, bottom to top: red | orange | green | orange | red
+  const v = Math.min((performance.now() - chargeStart) / CFG.METER_MS, 1);
+  const H = 76, Wd = 12, x = p.x + 26, top = p.y - 86;
+  const yAt = (f) => top + H * (1 - f); // meter fraction -> screen y
+  const [g0, g1] = CFG.GREEN, o = CFG.ORANGE;
+  ctx.fillStyle = "#111";
+  ctx.beginPath(); ctx.roundRect(x - 3, top - 3, Wd + 6, H + 6, 4); ctx.fill();
+  const band = (from, to, color) => { ctx.fillStyle = color; ctx.fillRect(x, yAt(to), Wd, yAt(from) - yAt(to)); };
+  band(0, g0 - o, "#e53935");        // red (way early)
+  band(g0 - o, g0, "#ff9800");       // orange (early)
+  band(g0, g1, "#3ddc84");           // green
+  band(g1, g1 + o, "#ff9800");       // orange (late)
+  band(g1 + o, 1, "#e53935");        // red (way late)
+  // perfect line
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(x, yAt(CFG.PERFECT) - 0.5, Wd, 1);
+  // needle
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.rect(x - 4, yAt(v) - 2, Wd + 8, 4); ctx.fill(); ctx.stroke();
 }
 
 function centerMsg() {
