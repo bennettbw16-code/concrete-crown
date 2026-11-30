@@ -70,9 +70,62 @@
       ctx.beginPath(); ctx.arc(HOOP.x, HOOP.y, ARC, 0, Math.PI); ctx.stroke();
       ctx.restore();
       ctx.beginPath(); ctx.arc(250, H - 6, 60, Math.PI, 0); ctx.stroke();
-      ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(215, 30); ctx.lineTo(285, 30); ctx.stroke();
+      // the hoop's shadow on the court (the hoop itself is drawn in 3D with the players)
+      ctx.fillStyle = "rgba(0,0,0,.18)";
+      ctx.beginPath(); ctx.ellipse(HOOP.x + 8, HOOP.y + 4, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.09)";
+      ctx.beginPath(); ctx.moveTo(214, 32); ctx.lineTo(286, 32); ctx.lineTo(292, 38); ctx.lineTo(220, 38); ctx.closePath(); ctx.fill();
+    }
+
+    // ---------- 3D hoop ----------
+    // Seen from in front and a little above: the pole stands behind the baseline, the glass backboard stands
+    // upright over the baseline, and the rim hangs RIM_Z px above its spot on the court.
+    const RIM_Z = 46, BOARD_Y = 30;
+    function drawHoop3D(th) {
+      const { HOOP } = CFG, rimY = HOOP.y - RIM_Z, now = performance.now();
+      const metal = "#5d6470", metalHi = "#8a93a0";
+      // stanchion: padded base behind the baseline, pole, arm to the backboard
+      ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(HOOP.x + 6, -6, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = th.cage ? "#3a3f46" : "#1d4f9c";
+      ctx.beginPath(); ctx.roundRect(HOOP.x - 16, -20, 32, 16, 4); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(HOOP.x - 14, -18, 28, 3);
+      ctx.fillStyle = metal; ctx.fillRect(HOOP.x - 4, -66, 8, 48);
+      ctx.fillStyle = metalHi; ctx.fillRect(HOOP.x - 4, -66, 2, 48);
+      ctx.strokeStyle = metal; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(HOOP.x, -60); ctx.lineTo(HOOP.x, BOARD_Y - 62); ctx.stroke();
+      // backboard: glass slab with a visible top edge and thickness
+      const L = 212, R = 288, top = BOARD_Y - 74, bot = BOARD_Y - 30, depth = 5;
+      ctx.fillStyle = "rgba(200,215,230,.55)"; // top edge
+      ctx.beginPath(); ctx.moveTo(L, top); ctx.lineTo(R, top); ctx.lineTo(R - 3, top - depth); ctx.lineTo(L + 3, top - depth); ctx.closePath(); ctx.fill();
+      const glass = ctx.createLinearGradient(L, top, R, bot);
+      glass.addColorStop(0, "rgba(235,245,255,.62)"); glass.addColorStop(0.5, "rgba(210,225,240,.42)"); glass.addColorStop(1, "rgba(235,245,255,.6)");
+      ctx.fillStyle = glass; ctx.fillRect(L, top, R - L, bot - top);
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5; ctx.strokeRect(L, top, R - L, bot - top);
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; // glare streak
+      ctx.beginPath(); ctx.moveTo(L + 10, bot - 4); ctx.lineTo(L + 30, top + 4); ctx.stroke();
+      ctx.strokeStyle = th.rim; ctx.lineWidth = 2; // shooter's square
+      ctx.strokeRect(HOOP.x - 13, bot - 21, 26, 17);
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(L, bot, R - L, 2.5); // bottom edge padding
+      // bracket from the board to the back of the rim
+      ctx.fillStyle = metal; ctx.fillRect(HOOP.x - 4, bot - 2, 8, rimY - bot - 2);
+      // rim: back half, net, front half
+      const rx = 13, ry = 5;
       ctx.strokeStyle = th.rim; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(HOOP.x, HOOP.y, 11, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(HOOP.x, rimY, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      const sway = Math.sin(now / 400) * 0.8, netH = 17;
+      ctx.strokeStyle = th.cage ? "rgba(185,195,205,.95)" : "rgba(255,255,255,.88)"; ctx.lineWidth = th.cage ? 1.4 : 1;
+      const rimPt = (k, n) => { const a = Math.PI * (k / n); return { x: HOOP.x - Math.cos(a) * rx, y: rimY + Math.sin(a) * ry }; };
+      const botPt = (k, n) => { const a = Math.PI * (k / n); return { x: HOOP.x + sway - Math.cos(a) * 7.5, y: rimY + netH + Math.sin(a) * 3 }; };
+      const n = 8;
+      for (let k = 0; k <= n; k++) { // diamond mesh: each strand runs to the neighbouring strand's bottom
+        const a = rimPt(k, n), b1 = botPt(Math.min(n, k + 1), n), b2 = botPt(Math.max(0, k - 1), n);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b1.x, b1.y); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.ellipse(HOOP.x + sway, rimY + netH, 7.5, 3, 0, 0, Math.PI); ctx.stroke();
+      ctx.strokeStyle = th.rim; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(HOOP.x, rimY, rx, ry, 0, 0, Math.PI); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 1; // shine on the front of the rim
+      ctx.beginPath(); ctx.ellipse(HOOP.x, rimY - 0.5, rx - 1, ry - 1, 0, Math.PI * 0.2, Math.PI * 0.55); ctx.stroke();
     }
 
     // The Cage: chain-link fence around the court, its shadow on the asphalt, graffiti, cracks, crowd outside
@@ -338,12 +391,13 @@
     function drawLooseOrFlying(b, now) {
       if (b.state === "flight") {
         const t = Math.min(b.t, 1);
-        const z = (1 - t) * 55 + Math.sin(Math.PI * t) * 70; // leaves the hands high, arcs, drops into the rim
+        const z = (1 - t) * 55 + t * RIM_Z + Math.sin(Math.PI * t) * 62; // leaves the hands high, arcs, drops into the raised rim
         groundShadow(b.x, b.y + 4, 6, 2.5, 0.3);
         ballAt(b.x, b.y - z, 6.5 + Math.sin(Math.PI * t) * 3, now / 90);
       } else {
         groundShadow(b.x, b.y + 4, 7, 2.5);
-        ballAt(b.x, b.y - 2, 6, (b.x + b.y) / 6);
+        const fall = Math.max(0, RIM_Z - Math.hypot(b.x - CFG.HOOP.x, b.y - CFG.HOOP.y) * 0.9); // still coming down off the rim
+        ballAt(b.x, b.y - 2 - fall, 6, (b.x + b.y) / 6);
       }
     }
 
@@ -385,7 +439,7 @@
       if (th.cage) drawCage(th);
       if (th.roof) drawRoof();
       if (th.pier) drawPier(opts.sunset || 0);
-      if (!state) { display = null; return; }
+      if (!state) { drawHoop3D(th); display = null; return; }
 
       const n = state.pos.length;
       const keys = opts.keys || [...Array(n).keys()];
@@ -416,12 +470,15 @@
         return { i, a, pose, jump };
       });
       people.sort((p, q) => display.pos[p.i].y - display.pos[q.i].y); // lower on screen = in front
+      let hoopDrawn = false;
       for (const { i, a, pose, jump } of people) {
+        if (!hoopDrawn && display.pos[i].y > CFG.HOOP.y) { drawHoop3D(th); hoopDrawn = true; } // players under the rim stand behind it
         const lk = (opts.looks && opts.looks[i]) || lookFor(i + 1, i);
         const label = (opts.names ? opts.names[i] : "") + (i === mi ? " (you)" : "");
         drawPlayer(display.pos[i], lk, label, i === mi, opts.kingIdx === i, a, pose, jump, state.stunned && state.stunned[i], state.hot && state.hot[i]);
         if (b.state === "held" && b.owner === i) drawHeldBall(display.pos[i], a, pose, jump, now);
       }
+      if (!hoopDrawn) drawHoop3D(th);
       if (b.state !== "held") drawLooseOrFlying(display.ball, now);
       if (state.wind != null && th.roof) drawWind(state.wind);
       if (th.pier) drawPierLights(opts.sunset || 0);

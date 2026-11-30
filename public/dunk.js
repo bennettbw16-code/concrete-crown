@@ -437,29 +437,51 @@ function drawBackground(now) {
 }
 
 function drawHoop(d) {
-  // pole, arm, backboard
-  ctx.fillStyle = "#4a4f58"; ctx.fillRect(782, 150, 12, FLOOR - 150);
-  ctx.fillStyle = "#1d6fd1"; ctx.fillRect(776, FLOOR - 70, 24, 72);
-  limb(733, 190, 788, 160, 6, "#4a4f58");
-  limb(733, 210, 788, 200, 5, "#4a4f58");
-  ctx.fillStyle = "rgba(230,240,255,.85)"; ctx.fillRect(726, 140, 8, 100);
-  ctx.fillStyle = "#ff6b1a"; ctx.fillRect(726, 196, 8, 26);
-  // net (stretches on a slam)
-  const pull = d && (d.phase === "hang" || (d.ball.state === "rim")) ? 16 : d && d.shake > 0 ? d.shake * 12 : 0;
+  // ---- stanchion: padded base, rounded pole, truss arm ----
+  const pole = ctx.createLinearGradient(780, 0, 798, 0);
+  pole.addColorStop(0, "#3a3f47"); pole.addColorStop(0.35, "#8a93a0"); pole.addColorStop(1, "#2c3036");
+  ctx.fillStyle = pole; ctx.fillRect(780, 150, 18, FLOOR - 150);
+  const pad = ctx.createLinearGradient(772, 0, 806, 0);
+  pad.addColorStop(0, "#123e7a"); pad.addColorStop(0.4, "#2a7be0"); pad.addColorStop(1, "#0f3266");
+  ctx.fillStyle = pad; ctx.beginPath(); ctx.roundRect(772, FLOOR - 78, 34, 80, 6); ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(789, FLOOR + 3, 30, 6, 0, 0, Math.PI * 2); ctx.fill();
+  limb(736, 168, 789, 158, 7, "#4a4f58"); limb(736, 214, 789, 196, 6, "#4a4f58"); limb(740, 212, 786, 160, 3, "#5d6470");
+  // ---- backboard: a glass slab angled toward you ----
+  const face = [[706, 148], [730, 138], [730, 242], [706, 248]];
+  ctx.fillStyle = "rgba(180,195,210,.75)"; ctx.fillRect(730, 138, 7, 104); // edge
+  const glass = ctx.createLinearGradient(706, 140, 730, 248);
+  glass.addColorStop(0, "rgba(235,245,255,.7)"); glass.addColorStop(0.5, "rgba(200,220,240,.45)"); glass.addColorStop(1, "rgba(235,245,255,.65)");
+  ctx.fillStyle = glass; ctx.beginPath(); face.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(710, 232); ctx.lineTo(724, 152); ctx.stroke(); // glare
+  ctx.strokeStyle = "#ff6b1a"; ctx.lineWidth = 2.5; // shooter's square, in perspective
+  ctx.beginPath(); ctx.moveTo(711, 195); ctx.lineTo(725, 190); ctx.lineTo(725, 214); ctx.lineTo(711, 218); ctx.closePath(); ctx.stroke();
+  // bracket to the rim
+  ctx.fillStyle = "#5d6470"; ctx.beginPath(); ctx.moveTo(712, RIM.y - 6); ctx.lineTo(726, RIM.y - 8); ctx.lineTo(726, RIM.y + 6); ctx.lineTo(712, RIM.y + 3); ctx.closePath(); ctx.fill();
+  // ---- rim (back half) ----
+  const rx = RIM.r, ry = 5.5;
+  ctx.strokeStyle = "#d4520f"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y, rx, ry, 0, Math.PI, Math.PI * 2); ctx.stroke();
+  // ---- net: diamond mesh that stretches on a slam ----
+  const pull = d && (d.phase === "hang" || d.ball.state === "rim") ? 16 : d && d.shake > 0 ? d.shake * 12 : 0;
   const nl = 44 + pull, sway = d ? Math.sin(performance.now() / 70) * (d.shake * 4) : 0;
-  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.3;
-  for (let k = 0; k <= 4; k++) {
-    const tx = RIM.x - RIM.r + (k / 4) * RIM.r * 2, bx = RIM.x - 9 + (k / 4) * 18 + sway;
-    ctx.beginPath(); ctx.moveTo(tx, RIM.y); ctx.lineTo(bx, RIM.y + nl); ctx.stroke();
+  const ringPt = (k, n, cx, y, rxx, ryy) => { const a = (Math.PI * 2 * k) / n; return { x: cx + Math.cos(a) * rxx, y: y + Math.sin(a) * ryy }; };
+  const n = 12, rows = 4;
+  for (let r = 0; r < rows; r++) {
+    const t0 = r / rows, t1 = (r + 1) / rows;
+    const y0 = RIM.y + nl * t0, y1 = RIM.y + nl * t1, w0 = rx - (rx - 9) * t0, w1 = rx - (rx - 9) * t1, s0 = sway * t0, s1 = sway * t1;
+    for (let k = 0; k < n; k++) {
+      const a = ringPt(k, n, RIM.x + s0, y0, w0, ry * (1 - t0 * 0.5)), b1 = ringPt(k + 0.5, n, RIM.x + s1, y1, w1, ry * (1 - t1 * 0.5)), b2 = ringPt(k - 0.5, n, RIM.x + s1, y1, w1, ry * (1 - t1 * 0.5));
+      const front = Math.sin((Math.PI * 2 * k) / n) > 0;
+      ctx.strokeStyle = front ? "rgba(255,255,255,.9)" : "rgba(220,225,235,.45)"; ctx.lineWidth = front ? 1.3 : 1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b1.x, b1.y); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+    }
   }
-  for (let j = 1; j <= 3; j++) {
-    const yy = RIM.y + (nl * j) / 4, half = RIM.r - (RIM.r - 9) * (j / 4);
-    ctx.beginPath(); ctx.moveTo(RIM.x - half + sway * j / 4, yy); ctx.lineTo(RIM.x + half + sway * j / 4, yy); ctx.stroke();
-  }
-  // rim
-  limb(726, RIM.y, RIM.x + RIM.r, RIM.y, 4, "#ff6b1a");
-  ctx.strokeStyle = "#ff6b1a"; ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y, RIM.r, 4, 0, 0, Math.PI * 2); ctx.stroke();
+  // ---- rim (front half) + shine ----
+  ctx.strokeStyle = "#ff6b1a"; ctx.lineWidth = 4.2;
+  ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y, rx, ry, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y - 0.5, rx - 1.5, ry - 1.5, 0, Math.PI * 0.15, Math.PI * 0.5); ctx.stroke();
 }
 
 function drawTeammate(cx, look) {
@@ -641,7 +663,7 @@ function draw(now) {
     drawDunker(d, look, performer.name, now);
     if (d.ball.state !== "hand") ballAt(d.ball.x, d.ball.y, 10, now / 120);
     // rim goes in front of the ball/hands while hanging
-    if (d.phase === "hang" || d.ball.state === "rim") { ctx.strokeStyle = "#ff6b1a"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y, RIM.r, 4, 0, 0, Math.PI); ctx.stroke(); }
+    if (d.phase === "hang" || d.ball.state === "rim") { ctx.strokeStyle = "#ff6b1a"; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.ellipse(RIM.x, RIM.y, RIM.r, 5.5, 0, 0, Math.PI); ctx.stroke(); }
   } else if (performer) {
     // waiting at the start line
     drawDunker(newAttempt("none"), look, performer.name, now);

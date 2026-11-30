@@ -36,7 +36,7 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 - `public/cage.html`, `cage.css`, `cage.js`: The Cage. Its rules and opponents are at the top of `cage.js`. The rule switches themselves (`DEFAULT_RULES`) live in `engine.js`.
 - `public/rooftop.html`, `rooftop.css`, `rooftop.js`: Rooftop 9. Opponents are at the top of `rooftop.js`; the wind and edge rules live in `engine.js`.
 - `public/pier.html`, `pier.css`, `pier.js`: Pier Park. Opponents and the game length are at the top of `pier.js`; the sunset clock and crowd rules live in `engine.js`.
-- `public/music.js`: original background music, synthesized live in the browser (no audio files). One track per page, plus a ♪ on/off button in every header. Tracks (tempo, drums, chords, bass, melody) are defined at the top of the file.
+- `public/music.js`: original background music, synthesized live in the browser (no audio files). A different song per page (hip-hop anthem, drill, west-coast bounce, phonk, future bass, dancehall, jersey club, stadium electro), each a full arrangement with intro, build-ups and drops, plus a ♪ on/off button in every header. Songs are defined at the top of the file.
 - `public/dunk.html`, `dunk.css`, `dunk.js`: Dunk Contest. Tricks, props, judging and the CPU dunkers are defined near the top of `dunk.js`.
 
 Game settings (score to win, shot meter timing, court size) are in `CFG` at the top of `public/engine.js`. City Circuit's courts, opponents, their lines and their difficulty are in the `STOPS` list at the top of `public/circuit.js`.
