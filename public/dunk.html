@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Dunk Contest — Concrete Crown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="koc.css">
+  <link rel="stylesheet" href="dunk.css">
+</head>
+<body class="koc">
+  <header class="koc-top">
+    <a href="index.html" class="logo">CONCRETE<span>CROWN</span></a>
+    <span class="mode-tag">Dunk Contest</span>
+  </header>
+
+  <div class="dunk-layout">
+    <div class="stage-col">
+      <div class="stage-box">
+        <canvas id="stage" aria-label="Dunk contest court"></canvas>
+
+        <!-- intro -->
+        <div class="panel-over" id="intro">
+          <h1>Dunk Contest</h1>
+          <p class="sub">Three rounds. Three judges. One trophy.</p>
+          <label class="name-row">Your name
+            <input id="d-name" maxlength="16" autocomplete="off" placeholder="Your name">
+          </label>
+          <div class="how">
+            <div><kbd>→</kbd> hold to run</div>
+            <div><kbd>Space</kbd> jump, then <kbd>Space</kbd> again at the ring to slam</div>
+            <div><kbd>←</kbd> 360 · <kbd>↓</kbd> windmill · <kbd>↑</kbd> between the legs · <kbd>E</kbd> tomahawk</div>
+            <div class="small">Tricks only work in the air, and each one takes air time. Take off farther out for bigger flight scores. The free-throw line is the holy grail.</div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="start-contest">Enter the contest</button>
+            <button class="btn btn-ghost" id="start-practice">Practice</button>
+          </div>
+          <p class="best" id="best"></p>
+        </div>
+
+        <!-- your turn: choose a prop -->
+        <div class="panel-over" id="picker" hidden>
+          <p class="eyebrow" id="pick-round"></p>
+          <h2>Your dunk</h2>
+          <div class="props" id="props"></div>
+          <div class="btn-row">
+            <button class="btn" id="go">Take the court</button>
+            <button class="btn btn-ghost btn-small" id="end-practice" hidden>Done practicing</button>
+          </div>
+        </div>
+
+        <!-- who's up -->
+        <div class="banner" id="banner" hidden>
+          <span id="banner-text"></span>
+          <button class="btn btn-ghost btn-small" id="skip">Skip ▶▶</button>
+        </div>
+
+        <!-- judges -->
+        <div class="panel-over judges" id="judges" hidden>
+          <p class="dunk-name" id="dunk-name"></p>
+          <div class="cards">
+            <div class="jcard"><span class="jlabel">Flight</span><span class="jnum" id="j0"></span></div>
+            <div class="jcard"><span class="jlabel">Flair</span><span class="jnum" id="j1"></span></div>
+            <div class="jcard"><span class="jlabel">Finish</span><span class="jnum" id="j2"></span></div>
+          </div>
+          <p class="jtotal" id="jtotal"></p>
+          <p class="reaction" id="reaction"></p>
+          <button class="btn" id="next">Next</button>
+        </div>
+
+        <!-- final -->
+        <div class="panel-over" id="final" hidden>
+          <p class="eyebrow">Final results</p>
+          <h2 id="final-title"></h2>
+          <p class="sub" id="final-text"></p>
+          <div class="btn-row">
+            <button class="btn" id="again">Run it back</button>
+            <a class="btn btn-ghost" href="index.html">Home</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch dunk-touch" id="touch">
+        <div class="actions left">
+          <button id="t-run">RUN</button>
+          <button id="t-jump">JUMP / SLAM</button>
+        </div>
+        <div class="trick-btns">
+          <button data-trick="spin">360</button>
+          <button data-trick="windmill">WINDMILL</button>
+          <button data-trick="legs">LEGS</button>
+          <button data-trick="tomahawk">TOMAHAWK</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h2 id="board-title">Scoreboard</h2>
+        <table class="board" id="board"></table>
+      </div>
+      <div class="panel rules">
+        <h2>How it's judged</h2>
+        <ul>
+          <li><b>Flight:</b> how far out you take off, how high you get, and what you jump over.</li>
+          <li><b>Flair:</b> your tricks. Mix them up; judges mark you down for repeating a dunk.</li>
+          <li><b>Finish:</b> how cleanly you time the slam to the ring.</li>
+          <li>Miss the dunk and you'll get 3s at best.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <script src="render.js"></script>
+  <script src="dunk.js"></script>
+</body>
+</html>

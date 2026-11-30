@@ -76,14 +76,7 @@ const STOPS = [
   },
 ];
 
-const JERSEYS = [
-  { jersey: "#ff6b1a", shorts: "#c4510f", text: "#111" },
-  { jersey: "#e53935", shorts: "#a52422", text: "#fff" },
-  { jersey: "#3ddc84", shorts: "#1f9e58", text: "#0b2a18" },
-  { jersey: "#9c6bff", shorts: "#6a3fcf", text: "#fff" },
-  { jersey: "#4fc3f7", shorts: "#1d7fae", text: "#0b2533" },
-  { jersey: "#222222", shorts: "#111111", text: "#ffd23f" },
-];
+const JERSEYS = CCRender.JERSEYS;
 
 // ---------- Save data (this browser only) ----------
 const SAVE_KEY = "cc-circuit";

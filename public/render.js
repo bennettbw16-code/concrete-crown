@@ -10,6 +10,15 @@
   ];
   const SKIN = ["#8d5524", "#c68642", "#e0ac69", "#f1c27d", "#5c3a1e", "#ffdbac"];
   const HAIR = ["#1a1a1a", "#3b2314", "#6b4423", "#d4a017", "#2b2b2b"];
+  // jersey choices for a player's own baller (City Circuit, Dunk Contest)
+  const JERSEYS = [
+    { jersey: "#ff6b1a", shorts: "#c4510f", text: "#111" },
+    { jersey: "#e53935", shorts: "#a52422", text: "#fff" },
+    { jersey: "#3ddc84", shorts: "#1f9e58", text: "#0b2a18" },
+    { jersey: "#9c6bff", shorts: "#6a3fcf", text: "#fff" },
+    { jersey: "#4fc3f7", shorts: "#1d7fae", text: "#0b2533" },
+    { jersey: "#222222", shorts: "#111111", text: "#ffd23f" },
+  ];
   const DEFAULT_THEME = { floor: "#2b2b2b", speckle: "rgba(255,255,255,.035)", lines: "rgba(255,255,255,.75)", paint: "rgba(255,107,26,.18)", rim: "#ff6b1a" };
 
   // a look generated from a numeric id, in the team colors for side i
@@ -253,5 +262,5 @@
     return { draw, drawPreview };
   }
 
-  root.CCRender = { createRenderer, lookFor, TEAM, SKIN, HAIR };
+  root.CCRender = { createRenderer, lookFor, TEAM, SKIN, HAIR, JERSEYS };
 })(self);
