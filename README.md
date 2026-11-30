@@ -19,14 +19,19 @@ Open http://localhost:3000. Under Game Modes:
 - **Pier Park** (click Pier Park under Iconic Courts): 1v1 vs CPU by the water. Play until the sun sets (about 3 minutes of live ball), most points wins; tied at sundown = next bucket wins. Make 3 in a row and the boardwalk crowd widens your green zone until you miss. 15-second shot clock.
 - **Dunk Contest**: side-view dunk game. Run, jump, do tricks in the air, and time the slam. Three judges score Flight, Flair and Finish over three rounds against CPU dunkers. There's also a Practice mode.
 
-## Coins, the Locker Room and the roster
+## Accounts, coins, the Locker Room and the roster
 
-- **Coins** are earned in every mode (more for wins and harder opponents), plus a daily login bonus that grows for 7 days in a row. The coin counter in every header opens the Locker Room.
-- **Locker Room** (`locker.html`): customize your own baller (hairstyles, hair colors, jerseys, shoes, headbands, wristbands, goggles, chain) and train their stats with coins; browse 96 original ballers in 16 crews, unlock them with coins and play as any of them. Stats give a small edge in the solo modes; online King of the Court uses looks only.
-- **Rewarded ads**: free coins (10 a day), a mystery chest every 4 hours, and "double your coins" after every game. The reward is only given when the ad is watched to the end.
-  To show real ads, get approved for Google's H5 Games Ads (Ad Placement API) and put your publisher ID in `AD_CLIENT` at the top of `public/ads.js`. Until then a clearly labelled TEST AD stands in.
-- **Buy coins with real money** (Locker Room → Coins): five packs from $0.99 (500) to $19.99 (15,000), paid through Stripe Checkout. See "Turning on the coin store" below.
-- Coins are saved in the player's browser. Bought coins can be restored on any device with the player's recovery code (shown under the coin packs). A determined player could still edit their own coin count, since spending happens in the browser; accounts with a server-side wallet would close that gap.
+- **Accounts**: every visitor gets a guest account automatically (a cookie), so they can play right away. "👤 Save progress" in the header turns it into a username + password account they can log in to from any device. Buying coins requires a saved account. There's no email, so passwords can't be reset.
+- **Server-side wallet**: coins, owned items, unlocked ballers, training, the daily bonus and ad rewards are stored in the database and only changed by the server, which checks every price and balance. Every coin change is logged (players can see their recent history in the account panel).
+- **Game rewards are decided by the server**: each solo game gets a ticket when it starts; at the end the server pays from its own reward table (`public/catalog.js` → `REWARDS`), refuses games that ended impossibly fast or were already paid, and caps coins from games at 6,000 a day. Online King of the Court is paid directly by the server. Solo games run in the browser, so a cheater could still claim wins they didn't earn, but only at the pace and daily cap of a real player.
+- **Locker Room** (`locker.html`): customize your own baller and train their stats with coins; browse 96 original ballers in 16 crews, unlock them with coins and play as any of them. Stats give a small edge in the solo modes; online King of the Court uses looks only.
+- **Rewarded ads**: free coins (10 a day), a mystery chest every 4 hours, and "double your coins" after every game; the server enforces the limits. To show real ads, get approved for Google's H5 Games Ads and put your publisher ID in `AD_CLIENT` at the top of `public/ads.js`. Until then a clearly labelled TEST AD stands in.
+- **Buy coins with real money** (Locker Room → Coins): five packs from $0.99 (500) to $19.99 (15,000) through Stripe Checkout, paid straight into the account. See below.
+
+## The database
+
+- **Locally** nothing to set up: accounts are saved in `data/concrete-crown.db` (a SQLite file, ignored by git).
+- **Online** use Postgres, because most hosts wipe local files on every deploy. A free option is Neon (neon.tech): create a project, copy its connection string, and set it as `DATABASE_URL` on your host. Tables are created automatically on startup.
 
 ## Turning on the coin store (Stripe)
 
@@ -36,10 +41,11 @@ Open http://localhost:3000. Under Game Modes:
    - `STRIPE_SECRET_KEY` = your secret key
    - `PUBLIC_URL` = your site's address, e.g. `https://concrete-crown.onrender.com`
    - optional `STORE_CURRENCY` = e.g. `usd` (default), `eur`, `gbp`
-4. Redeploy. The "Buy coins" section appears in the Locker Room. In test mode, pay with card 4242 4242 4242 4242, any future date, any CVC.
-5. When you're ready for real money: finish Stripe's account activation, swap in the live key (`sk_live_…`), and add Terms of Service, a privacy policy and a refund policy to the site.
+4. Recommended: in Stripe → Developers → Webhooks, add an endpoint `<PUBLIC_URL>/api/store/webhook` for the events `checkout.session.completed` and `charge.refunded`, then set its signing secret as `STRIPE_WEBHOOK_SECRET`. Coins then arrive even if a player closes the tab right after paying, and refunds you give in Stripe take the coins back.
+5. Redeploy. The "Buy coins" section appears in the Locker Room. In test mode, pay with card 4242 4242 4242 4242, any future date, any CVC.
+6. When you're ready for real money: finish Stripe's account activation, swap in the live key (`sk_live_…`), and add Terms of Service, a privacy policy and a refund policy to the site.
 
-Pack sizes and prices are in `store.js` (`PACKS`). Stripe's records are the purchase history, so no database is needed. Refunds you give in the Stripe dashboard aren't restored to a player's coins.
+Pack sizes and prices are in `store.js` (`PACKS`). Each payment is credited exactly once; "Missing a purchase?" in the Locker Room re-checks Stripe for any paid purchase that didn't reach the wallet.
 
 ## Put it online so anyone can play
 
@@ -48,7 +54,9 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 ## Files
 
 - `server.js`: serves the website and runs online King of the Court (line of players, matches).
-- `store.js`: the coin store's server side (coin packs, Stripe Checkout, confirming and restoring purchases).
+- `store.js`: the coin store's server side (coin packs, Stripe Checkout, webhook, refunds).
+- `accounts.js`: accounts, sessions, the server-side wallet, locker purchases, game tickets and rewards, ad limits.
+- `db.js`: the database (Postgres with `DATABASE_URL`, otherwise a local SQLite file).
 - `public/engine.js`: the game rules (movement, shot meter, steals, scoring, free throws, house-rule switches). Handles 1v1 and free-for-alls; shared by every mode except the Dunk Contest.
 - `public/render.js`: draws the court, players and ball. `public/controls.js`: keyboard and touch controls.
 - `public/ai.js`: the CPU opponent used in City Circuit.
@@ -59,7 +67,8 @@ Opening `index.html` straight from your computer won't work for multiplayer. The
 - `public/cage.html`, `cage.css`, `cage.js`: The Cage. Its rules and opponents are at the top of `cage.js`. The rule switches themselves (`DEFAULT_RULES`) live in `engine.js`.
 - `public/rooftop.html`, `rooftop.css`, `rooftop.js`: Rooftop 9. Opponents are at the top of `rooftop.js`; the wind and edge rules live in `engine.js`.
 - `public/pier.html`, `pier.css`, `pier.js`: Pier Park. Opponents and the game length are at the top of `pier.js`; the sunset clock and crowd rules live in `engine.js`.
-- `public/profile.js`: coins, owned items, your baller, who you're playing as, daily bonus, ad rewards, and the shop catalog (prices).
+- `public/profile.js`: the browser side of your account: shows your wallet, asks the server to buy/equip/train/unlock, the account panel.
+- `public/catalog.js`: the shop catalog, training costs and game rewards (shared by browser and server; the server's copy is the one that counts).
 - `public/roster.js`: the 16 crews and 96 ballers (names, stats, looks, unlock prices).
 - `public/ads.js`: rewarded ads (Google H5 Games Ads, or the test ad).
 - `public/locker.html`, `locker.css`, `locker.js`: the Locker Room.

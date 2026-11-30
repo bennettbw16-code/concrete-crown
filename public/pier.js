@@ -78,6 +78,7 @@ function openLobby() {
 }
 
 // ---------- The game ----------
+let gameTicket = null;
 let renderer = null, match = null, cpu = null, loop = null, current = 0, lastScore = [0, 0], token = 0;
 
 function feed(text, kind = "info") {
@@ -100,6 +101,7 @@ function startMatch(i) {
   $("name0").style.color = myLook.jersey === "#222222" ? "#ffd23f" : myLook.jersey;
   $("name1").style.color = o.color;
   const my = ++token;
+  gameTicket = CCProfile.gameStart("court", { court: "pier", level: o.level });
   match = E.createMatch({
     names: [myName, o.name], winScore: WIN_SCORE, firstBall: 0, now: Date.now(), rules: RULES,
     mods: [myMods, { speed: o.profile.speed, steal: o.profile.steal ?? 1 }],
@@ -140,10 +142,10 @@ function showResult(winner) {
   $("result-text").textContent = won
     ? `${score} at sundown. Your record against ${o.name}: ${r.w}–${r.l}.`
     : `${score}. "${o.winLine}" Your record: ${r.w}–${r.l}.`;
-  const prize = won ? { easy: 60, medium: 120, hard: 200 }[o.level] : 15;
-  CCProfile.earn(prize, won ? `Beat ${o.name}` : "Good run");
-  $("result-text").textContent += ` +${prize} coins.`;
-  CCProfile.offerDouble(document.querySelector("#result .result-actions"), prize);
+  CCProfile.gameEnd(gameTicket, { won }).then((g) => { // the server decides the coins
+    if (g.prize) $("result-text").textContent += ` +${g.prize} coins.`;
+    CCProfile.offerDouble(document.querySelector("#result .result-actions"), g);
+  });
   $("result").hidden = false;
 }
 

@@ -56,15 +56,14 @@ function renderShop() {
   }
   renderTrain();
 }
-function tapItem(cat, it) {
+async function tapItem(cat, it) { // the server checks the price and switches you to your own baller
   if (!PR.owns(cat, it.id)) {
     if (PR.coins < it.price) return notEnough(it.price);
     if (!confirm(`Buy "${it.name}" for ${it.price} coins?`)) return;
-    PR.buy(cat, it.id);
-    PR.toast(`Unlocked ${it.name}!`);
+    if (await PR.buy(cat, it.id)) PR.toast(`Unlocked ${it.name}!`);
+    return;
   }
-  PR.equip(cat, it.id);
-  if (PR.data.active !== "custom") PR.setActive("custom"); // dressing up your baller means you want to play as them
+  await PR.equip(cat, it.id);
 }
 function notEnough(price) {
   const need = price - PR.coins;
@@ -80,7 +79,7 @@ function renderTrain() {
     row.innerHTML = `<b>${n} ${PR.TRAIN.base + PR.TRAIN.step * lvl}</b><span class="pips">${Array.from({ length: PR.TRAIN.max }, (_, i) => `<i class="${i < lvl ? "on" : ""}"></i>`).join("")}</span>`;
     const b = document.createElement("button");
     b.className = "btn btn-small"; b.textContent = maxed ? "Maxed" : `Train · 🪙 ${cost}`; b.disabled = maxed;
-    b.addEventListener("click", () => { if (PR.coins < cost) return notEnough(cost); if (PR.train(k)) PR.toast(`${n} +${PR.TRAIN.step}!`); });
+    b.addEventListener("click", async () => { if (PR.coins < cost) return notEnough(cost); if (await PR.train(k)) PR.toast(`${n} +${PR.TRAIN.step}!`); });
     row.appendChild(b); box.appendChild(row);
   }
 }
@@ -127,11 +126,12 @@ function renderRoster() {
     const btn = document.createElement("button");
     btn.className = "btn" + (active ? " owned" : "");
     btn.textContent = active ? "✓ Playing as" : unlocked ? "Play as" : `Unlock · 🪙 ${b.price}`;
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       if (!unlocked) {
         if (PR.coins < b.price) return notEnough(b.price);
         if (!confirm(`Unlock ${b.name} for ${b.price} coins?`)) return;
-        PR.unlock(b.id); PR.toast(`${b.name} joined your squad!`);
+        if (await PR.unlock(b.id)) PR.toast(`${b.name} joined your squad!`);
+        return;
       }
       PR.setActive(b.id);
     });
@@ -145,7 +145,6 @@ $("crew-next").addEventListener("click", () => { crewIdx = (crewIdx + 1) % RO.CR
 // ---------- Free coins ----------
 function renderCoins() {
   $("ad-amount").textContent = PR.AD_COINS;
-  if ($("rc")) $("rc").textContent = PR.recoveryCode;
   const left = PR.adsLeft();
   $("ad-left").textContent = `${left} of 10 left today`;
   $("ad-coins").disabled = left <= 0;
@@ -163,7 +162,6 @@ setInterval(renderCoins, 30000);
 // ---------- Coin store ----------
 (async function storeSetup() {
   const info = await PR.store();
-  $("rc").textContent = PR.recoveryCode;
   if (!info.enabled) return; // store not switched on: only the free ways to earn show
   $("store").hidden = false;
   $("store-test").hidden = !info.test;
@@ -184,11 +182,17 @@ setInterval(renderCoins, 30000);
   }
   if (new URL(location.href).searchParams.has("paid") || new URL(location.href).searchParams.has("canceled")) { openTab("coins"); await PR.claimReturn(); }
 })();
-$("rc-copy").addEventListener("click", () => { navigator.clipboard?.writeText(PR.recoveryCode).then(() => PR.toast("Recovery code copied"), () => {}); });
-$("rc-restore").addEventListener("click", () => PR.restore($("rc-in").value || PR.recoveryCode));
+$("rc-restore").addEventListener("click", () => PR.restore());
+$("acct-open").addEventListener("click", () => PR.openAccount());
+function renderAcct() {
+  const d = PR.data;
+  $("acct-line").textContent = d.guest ? "You're playing as a guest. Save your account to buy coins and keep your progress on any device." : `Signed in as ${d.username}. Purchases go straight to your account and are safe on any device.`;
+  $("acct-open").textContent = d.guest ? "Save my account" : "Account";
+}
 
 // ---------- Everything redraws when the profile changes ----------
 function renderAll() {
+  renderAcct();
   renderCard(); renderShop(); renderCoins();
   if (!$("tab-roster").hidden || !$("ballers").children.length) renderRoster();
   if (document.activeElement !== $("c-name")) $("c-name").value = PR.data.name;

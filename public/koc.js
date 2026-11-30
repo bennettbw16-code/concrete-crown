@@ -68,17 +68,8 @@ function handle(m) {
     else { $("name-form").hidden = false; $("name-input").focus(); }
   } else if (m.t === "state") {
     state = m;
-    // coins once per finished game you played in
-    if (m.phase === "over" && m.ids.includes(myId)) {
-      const key = m.ids.join("-") + ":" + m.score.join("-");
-      if (key !== lastPaid) {
-        lastPaid = key;
-        const won = m.ids[m.winner] === myId;
-        const streak = won && lobby && lobby.king ? Math.max(1, lobby.king.streak) : 0;
-        const prize = won ? 40 + 10 * (streak - 1) : 10;
-        CCProfile.earn(prize, won ? (streak > 1 ? `Win · ${streak} in a row` : "Win") : "Good run");
-      }
-    }
+  } else if (m.t === "coins") { // the server pays online games straight into your account
+    CCProfile.serverCoins(m);
   } else if (m.t === "lobby") {
     lobby = m; renderLobby();
     if (!m.gameOn) state = null;
@@ -162,5 +153,5 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-connect();
+CCProfile.ready.then(connect, connect); // connect once your account cookie is set, so the server knows who you are
 frame();

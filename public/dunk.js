@@ -254,7 +254,7 @@ function startContest(practice) {
   if (n && n !== CCProfile.data.name) CCProfile.setName(n);
   loadMe();
   const people = practice ? [you] : [...CPUS, you]; // you dunk last each round
-  contest = { practice, people, rounds: practice ? Infinity : 3, round: 1, turn: 0, scores: {}, history: {} };
+  contest = { practice, people, rounds: practice ? Infinity : 3, round: 1, turn: 0, scores: {}, history: {}, myScores: [], ticket: practice ? null : CCProfile.gameStart("dunk") };
   for (const p of people) { contest.scores[p.id] = []; contest.history[p.id] = []; }
   nextTurn();
 }
@@ -307,10 +307,7 @@ function finishAttempt() {
   contest.history[p.id].push(r.sig);
   contest.scores[p.id].push(r.total);
   if (p === you && r.total > save.best) { save.best = r.total; save.bestName = r.name; persist(); }
-  if (p === you && !contest.practice) { // coins: your dunk score, plus a bonus for a perfect 30
-    const c = r.total + (r.total === 30 ? 100 : 0);
-    contest.coins = (contest.coins || 0) + CCProfile.earn(c, r.total === 30 ? "PERFECT 30!" : "Dunk score");
-  }
+  if (p === you && !contest.practice) contest.myScores.push(r.total); // paid out at the end (the server decides the coins)
   lastResult = r;
   showJudges(r, p);
   renderBoard();
@@ -350,14 +347,14 @@ const totalOf = (id) => contest.scores[id].reduce((a, b) => a + b, 0);
 function showFinal() {
   const ranked = [...contest.people].sort((a, b) => totalOf(b.id) - totalOf(a.id) || Math.max(...contest.scores[b.id]) - Math.max(...contest.scores[a.id]));
   const winner = ranked[0];
-  if (winner === you) { save.titles++; persist(); contest.coins = (contest.coins || 0) + CCProfile.earn(150, "Dunk Contest champion"); }
+  if (winner === you) { save.titles++; persist(); }
   $("final-title").textContent = winner === you ? "🏆 You win the Dunk Contest!" : `${winner.name} wins`;
   const place = ranked.indexOf(you) + 1;
   $("final-text").textContent = winner === you
     ? `${totalOf(you.id)} points over three rounds. Nobody in the city is flying higher.`
     : `${winner.name} took it with ${totalOf(winner.id)}. You finished ${["", "1st", "2nd", "3rd", "4th"][place]} with ${totalOf(you.id)}.`;
   overlay("final"); $("banner").hidden = true;
-  CCProfile.offerDouble(document.querySelector("#final .btn-row"), contest.coins || 0);
+  if (contest.ticket) CCProfile.gameEnd(contest.ticket, { won: winner === you, scores: contest.myScores }).then((g) => CCProfile.offerDouble(document.querySelector("#final .btn-row"), g));
   performer = winner; excitement = 1;
 }
 $("again").addEventListener("click", () => startContest(false));

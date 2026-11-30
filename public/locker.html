@@ -63,13 +63,12 @@
           <p class="store-fine">Payments are handled securely by Stripe; your card details never touch this site. Coins can only be used in Concrete Crown and have no cash value. Under 18? Ask a parent or guardian before buying.</p>
           <div class="recovery">
             <div>
-              <b>Your recovery code</b>
-              <p>Keep it somewhere safe. If you switch devices or clear your browser, enter it to get back every coin pack you've bought.</p>
-              <code id="rc"></code> <button class="btn btn-ghost btn-small" id="rc-copy">Copy</button>
+              <b>Your account</b>
+              <p id="acct-line"></p>
             </div>
             <div class="restore">
-              <input id="rc-in" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Recovery code" autocomplete="off">
-              <button class="btn btn-small" id="rc-restore">Restore purchases</button>
+              <button class="btn btn-small" id="acct-open">Account</button>
+              <button class="btn btn-ghost btn-small" id="rc-restore">Missing a purchase?</button>
             </div>
           </div>
           <h3 class="lk-h">Or earn them free</h3>
@@ -109,6 +108,7 @@
   <script src="render.js"></script>
   <script src="roster.js"></script>
   <script src="ads.js"></script>
+  <script src="catalog.js"></script>
   <script src="profile.js"></script>
   <script src="locker.js"></script>
   <script src="music.js"></script>

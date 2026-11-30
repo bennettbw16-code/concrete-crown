@@ -54,6 +54,7 @@ document.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("cli
 $("start").addEventListener("click", () => startGame());
 
 // ---------- The game ----------
+let gameTicket = null;
 let renderer = null, match = null, cpus = [], lineup = [], loop = null, token = 0;
 
 function feed(text, kind = "info") {
@@ -79,6 +80,7 @@ function startGame() {
   renderer = renderer || CCRender.createRenderer($("court"), E.CFG);
   $("result").hidden = true; $("feed").innerHTML = "";
   const my = ++token;
+  gameTicket = CCProfile.gameStart("twentyone", { level, players });
   match = E.createMatch({
     names: lineup.map((p) => p.name), firstBall: 0, now: Date.now(), rules: RULES,
     mods: lineup.map((p) => (p.me ? myMods : { speed: L.speed })),
@@ -141,9 +143,7 @@ function showResult(winner) {
   const st = $("standings"); st.innerHTML = "";
   lineup.map((p, i) => ({ p, s: match.score[i], i })).sort((a, b) => (a.i === winner ? -1 : b.i === winner ? 1 : b.s - a.s))
     .forEach(({ p, s }) => { const li = document.createElement("li"); li.innerHTML = "<span></span><span></span>"; li.children[0].textContent = p.name + (p.me ? " (you)" : ""); li.children[1].textContent = s; st.appendChild(li); });
-  const prize = won ? Math.round({ chill: 60, hooper: 120, legend: 220 }[level] * (players === 4 ? 1.25 : 1)) : 10 + 2 * match.score[0];
-  CCProfile.earn(prize, won ? "Hit 21" : "Good run");
-  CCProfile.offerDouble(document.querySelector("#result .result-actions"), prize);
+  CCProfile.gameEnd(gameTicket, { won, score: match.score[0] }).then((g) => CCProfile.offerDouble(document.querySelector("#result .result-actions"), g)); // the server decides the coins
   $("result").hidden = false;
 }
 

@@ -5,6 +5,8 @@ const fs = require("fs");
 const path = require("path");
 const { WebSocketServer } = require("ws");
 const store = require("./store.js");
+const accounts = require("./accounts.js");
+const db = require("./db.js");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
@@ -19,6 +21,7 @@ const server = http.createServer((req, res) => {
   try { urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname); }
   catch { res.writeHead(400); return res.end(); }
   if (urlPath.startsWith("/api/store")) { store.handle(req, res, urlPath); return; } // coin store (Stripe)
+  if (urlPath.startsWith("/api/")) { accounts.handle(req, res, urlPath); return; } // accounts + wallet
   if (urlPath === "/") urlPath = "/index.html";
   const file = path.normalize(path.join(PUBLIC, urlPath));
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
@@ -108,6 +111,10 @@ function onGameOver(g, winnerIdx, reason) {
   }
   if (l) l.streak = 0;
   king = w ? wId : null;
+  for (const [pid, won] of [[wId, true], [lId, false]]) {
+    const cl = clients.get(pid);
+    if (cl && cl.account) accounts.awardKoc(cl.account, won, won ? cl.streak : 0).then((r) => { if (r) send(cl.ws, { t: "coins", ...r }); });
+  }
   event(`👑 ${nameOf(wId)} ${reason || "wins"}! ${w ? `${w.streak} in a row.` : ""}`, "big");
   sendLobby();
 
@@ -143,9 +150,10 @@ setInterval(() => { if (game) E.step(game.m, Date.now()); broadcastState(); }, E
 // ---------- Connections ----------
 const wss = new WebSocketServer({ server, maxPayload: 1024 });
 
-wss.on("connection", (ws) => {
+wss.on("connection", async (ws, req) => {
   const id = nextId++;
-  clients.set(id, { ws, name: "Guest", streak: 0, best: 0, joined: false });
+  clients.set(id, { ws, name: "Guest", streak: 0, best: 0, joined: false, account: null });
+  accounts.accountIdFor(req).then((a) => { const c = clients.get(id); if (c) c.account = a; }).catch(() => {});
   send(ws, { t: "welcome", id, cfg: CFG });
   sendLobby();
 
@@ -158,6 +166,7 @@ wss.on("connection", (ws) => {
     if (msg.t === "join") {
       c.name = String(msg.name || "").replace(/[^\w .\-']/g, "").trim().slice(0, 16) || `Baller${id}`;
       c.look = cleanLook(msg.look);
+      if (c.account) accounts.lookFor(c.account).then((me) => { if (me) { c.look = cleanLook(me.look); if (me.name && !msg.name) c.name = me.name.slice(0, 16); } }).catch(() => {}); // your saved look beats whatever the browser sent
       c.joined = true;
       if (!queue.includes(id) && !(game && game.ids.includes(id)) && king !== id) queue.push(id);
       tryStartGame();
@@ -189,4 +198,6 @@ wss.on("connection", (ws) => {
   });
 });
 
-server.listen(PORT, () => console.log(`Concrete Crown running at http://localhost:${PORT}`));
+db.migrate().then(() => {
+  server.listen(PORT, () => console.log(`Concrete Crown running at http://localhost:${PORT} (database: ${db.kind})`));
+}).catch((e) => { console.error("Database setup failed:", e.message); process.exit(1); });

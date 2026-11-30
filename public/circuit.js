@@ -205,6 +205,7 @@ $("vs-back").addEventListener("click", openMap);
 $("vs-play").addEventListener("click", () => startMatch(current));
 
 // ---------- The game ----------
+let gameTicket = null;
 let renderer = null, match = null, cpu = null, loop = null, lastScore = [0, 0], matchToken = 0;
 
 function feed(text, kind = "info") {
@@ -227,6 +228,7 @@ function startMatch(i) {
   $("name0").style.color = ["#222222", "#111111", "#1a237e"].includes(playerLook().jersey) ? "#ffd23f" : playerLook().jersey;
   $("name1").style.color = s.cpu.color;
   const token = ++matchToken;
+  gameTicket = PRF.gameStart("circuit", { stop: i, stopId: s.id });
   match = E.createMatch({
     names: [meName(), s.cpu.name],
     winScore: s.winScore,
@@ -275,8 +277,7 @@ function showResult(winner) {
   if (won) {
     const firstTime = !save.beaten.includes(s.id);
     if (firstTime) { save.beaten.push(s.id); persist(); }
-    var prize = 100 + 50 * current + (firstTime ? 200 : 0);
-    PRF.earn(prize, firstTime ? `Beat ${s.cpu.name} (first time bonus!)` : `Beat ${s.cpu.name}`);
+
     if (s.final) {
       $("result-title").textContent = "👑 King of the City";
       $("result-text").textContent = `You beat ${s.cpu.name} ${score} and took the crown. Every court in the city knows your name now.`;
@@ -294,8 +295,7 @@ function showResult(winner) {
     button("Rematch", "btn", () => startMatch(current));
     button("Map", "btn btn-ghost", () => { stopMatch(); openMap(); });
   }
-  if (!won) { var prize = 20; PRF.earn(prize, "Good run"); }
-  PRF.offerDouble(actions, prize);
+  PRF.gameEnd(gameTicket, { won }).then((g) => PRF.offerDouble(actions, g)); // the server decides the coins
   r.hidden = false;
 }
 

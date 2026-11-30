@@ -66,5 +66,6 @@
     }
   });
 
-  root.CCRoster = { CREWS, BALLERS, byId: (id) => BALLERS.find((b) => b.id === id) };
-})(self);
+  const api = { CREWS, BALLERS, byId: (id) => BALLERS.find((b) => b.id === id) };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CCRoster = api;
+})(typeof self !== "undefined" ? self : this);
