@@ -293,7 +293,7 @@ function broadcastState() {
     kingIdx: g.ids.indexOf(king),
     score: g.score,
     pos: g.pos.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })),
-    ball: { state: g.ball.state, owner: g.ball.owner, x: Math.round(g.ball.x), y: Math.round(g.ball.y), t: g.ball.t ?? 0 },
+    ball: { state: g.ball.state, owner: g.ball.owner, shooter: g.ball.shooter, x: Math.round(g.ball.x), y: Math.round(g.ball.y), t: g.ball.t ?? 0 },
     charging: g.charging.map((c) => c !== null),
     mustClear: g.mustClear,
     phase: g.phase,
