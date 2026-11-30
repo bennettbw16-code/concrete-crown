@@ -75,6 +75,8 @@ async function migrate() {
     `CREATE INDEX IF NOT EXISTS sessions_account ON sessions (account_id)`,
   ];
   for (const s of stmts) await run(s);
+  // columns added after launch (safe to re-run)
+  for (const alter of ["ALTER TABLE payments ADD COLUMN kind TEXT"]) { try { await run(alter); } catch {} }
 }
 
 module.exports = { run, tx, migrate, kind: PG ? "postgres" : "sqlite" };

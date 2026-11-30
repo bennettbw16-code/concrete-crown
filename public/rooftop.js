@@ -148,7 +148,7 @@ function showResult(winner) {
   $("result").hidden = false;
 }
 
-$("rematch").addEventListener("click", () => startMatch(current));
+$("rematch").addEventListener("click", () => CCProfile.breakThen(() => startMatch(current)));
 $("to-lobby").addEventListener("click", () => { stopMatch(); openLobby(); });
 $("quit").addEventListener("click", () => { stopMatch(); openLobby(); });
 

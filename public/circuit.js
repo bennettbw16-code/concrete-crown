@@ -202,7 +202,7 @@ function openVersus(i) {
   }, k * 450));
 }
 $("vs-back").addEventListener("click", openMap);
-$("vs-play").addEventListener("click", () => startMatch(current));
+$("vs-play").addEventListener("click", () => PRF.breakThen(() => startMatch(current)));
 
 // ---------- The game ----------
 let gameTicket = null;
@@ -292,7 +292,7 @@ function showResult(winner) {
   } else {
     $("result-title").textContent = `${s.cpu.name} wins`;
     $("result-text").textContent = `${score}. "${s.cpu.winLine}"`;
-    button("Rematch", "btn", () => startMatch(current));
+    button("Rematch", "btn", () => PRF.breakThen(() => startMatch(current)));
     button("Map", "btn btn-ghost", () => { stopMatch(); openMap(); });
   }
   PRF.gameEnd(gameTicket, { won }).then((g) => PRF.offerDouble(actions, g)); // the server decides the coins

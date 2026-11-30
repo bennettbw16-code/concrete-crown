@@ -70,11 +70,28 @@
     });
   }
 
+  // Between-game ad (no reward). Real: Google's "next" ad break; it decides if one is shown.
+  function interstitial() {
+    if (AD_CLIENT) return new Promise((resolve) => { if (!ready) return resolve(); root.adBreak({ type: "next", name: "between_games", beforeAd: pauseAudio, afterAd: resumeAudio, adBreakDone: () => resolve() }); });
+    return new Promise((resolve) => { // test stand-in: skippable after 5 seconds
+      pauseAudio();
+      const wrap = document.createElement("div");
+      wrap.className = "ad-modal";
+      wrap.innerHTML = `<div class="ad-box" role="dialog" aria-modal="true" aria-label="Test ad"><span class="ad-tag">TEST AD</span>
+        <div class="ad-screen"><div class="ad-ball"></div><p>A between-games ad plays here once the site is connected to an ad network.</p></div>
+        <p class="ad-count"></p><button class="btn btn-small ad-close" disabled>Skip</button><p class="ad-upsell">Tired of these? <a href="locker.html#coins">Go ad-free</a></p></div>`;
+      document.body.appendChild(wrap);
+      const close = wrap.querySelector(".ad-close"), count = wrap.querySelector(".ad-count"), t0 = performance.now();
+      const iv = setInterval(() => { const left = Math.ceil(5 - (performance.now() - t0) / 1000); if (left > 0) count.textContent = `You can skip in ${left}s`; else { count.textContent = ""; close.disabled = false; clearInterval(iv); } }, 200);
+      close.onclick = () => { clearInterval(iv); wrap.remove(); resumeAudio(); resolve(); };
+    });
+  }
+
   // Resolves to "viewed" (give the reward), "skipped", or "unavailable" (no ad to show right now).
   function showRewarded(name = "reward") {
     if (AD_CLIENT) return ready ? realAd(name) : Promise.resolve("unavailable");
     return testAd();
   }
 
-  root.CCAds = { showRewarded, isTest: !AD_CLIENT };
+  root.CCAds = { showRewarded, interstitial, isTest: !AD_CLIENT };
 })(self);

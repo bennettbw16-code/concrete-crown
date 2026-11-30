@@ -5,7 +5,7 @@
 // the daily bonus, ad rewards and game rewards: the browser can only ask, never set.
 const crypto = require("crypto");
 const { run, tx } = require("./db.js");
-const { SHOP, TRAIN, STAT_NAMES, REWARDS } = require("./public/catalog.js");
+const { SHOP, TRAIN, STAT_NAMES, REWARDS, PASS, dealFor } = require("./public/catalog.js");
 const ROSTER = require("./public/roster.js");
 
 const COOKIE = "cc_sid";
@@ -39,7 +39,34 @@ function checkPassword(pw, stored) {
 const freshProfile = () => ({
   name: "", custom: { skin: "s1", hairStyle: "short", hair: "black", jersey: "orange", shoes: "white", headband: "none", extras: {}, num: 23 },
   owned: {}, train: { spd: 0, sht: 0, def: 0, dnk: 0 }, unlocked: {}, active: "custom", circuitBeaten: [],
+  flags: {}, // starter, noads, firstCoins (2x used)
+  pass: { season: PASS.season, xp: 0, premium: false, claimed: { free: {}, premium: {} } },
+  boostUntil: 0, trial: null, adk: { day: "", coins: 0, boost: 0, trial: 0 },
 });
+// accounts made before a feature existed get its defaults; a new season resets the pass
+function normalize(p) {
+  const f = freshProfile();
+  for (const k of Object.keys(f)) if (p[k] === undefined) p[k] = f[k];
+  if (p.pass.season !== PASS.season) p.pass = f.pass;
+  if (p.adk.day !== today()) p.adk = { day: today(), coins: 0, boost: 0, trial: 0 };
+  if (p.trial && p.trial.until < now()) p.trial = null;
+  return p;
+}
+const canBuy = (p, kind) => { normalize(p); return kind === "starter" ? !p.flags.starter : kind === "noads" ? !p.flags.noads : kind === "pass" ? !p.pass.premium : true; };
+const tierOf = (xp) => Math.min(PASS.tiers, Math.floor(xp / PASS.xpPerTier));
+function grant(p, reward, a, label) { // a pass/offer reward: coins and/or an item
+  if (reward.coins) addCoins(a, reward.coins, label);
+  if (reward.item) { const [cat, id] = reward.item; p.owned[cat + ":" + id] = true; a._events.push({ type: "info", text: `🎁 ${label}: "${item(cat, id).name}" is yours! Equip it in the Locker Room.` }); }
+}
+// Crown Pass XP (doubled during an ad boost)
+function addXp(a, xp, why) {
+  const p = a.profile, before = tierOf(p.pass.xp);
+  const got = Math.round(xp * (p.boostUntil > now() ? 2 : 1));
+  p.pass.xp += got;
+  const after = tierOf(p.pass.xp);
+  a._events.push({ type: "xp", amount: got, boosted: p.boostUntil > now() });
+  if (after > before) a._events.push({ type: "info", text: `👑 Crown Pass tier ${after}! Claim your reward in the Locker Room.` });
+}
 const item = (cat, id) => SHOP[cat] && SHOP[cat].find((x) => x.id === id);
 const owns = (p, cat, id) => { const it = item(cat, id); return !!it && (it.price === 0 || !!p.owned[cat + ":" + id]); };
 const cleanName = (n) => String(n || "").replace(/[^\w .\-']/g, "").trim().slice(0, 16);
@@ -51,6 +78,7 @@ function view(a, events = []) {
     daily: { streak: a.daily_streak, last: a.daily_last },
     ads: { left: adsLeft, chestAt: a.chest_at },
     earnedToday: a.earned_day === today() ? a.earned_today : 0, dailyCap: REWARDS.dailyGameCap,
+    deal: dealFor(today()), dealEnds: new Date(today() + "T23:59:59.999Z").getTime(),
     events,
   };
 }
@@ -60,7 +88,7 @@ async function mutate(id, fn) {
   return tx(async (q) => {
     const { rows } = await q("SELECT * FROM accounts WHERE id = ? FOR UPDATE", [id]);
     if (!rows[0]) throw new UserError("Account not found.", 404);
-    const a = { ...rows[0], profile: JSON.parse(rows[0].profile), _ledger: [], _events: [] };
+    const a = { ...rows[0], profile: normalize(JSON.parse(rows[0].profile)), _ledger: [], _events: [] };
     const out = await fn(a, q);
     await q(`UPDATE accounts SET coins = ?, profile = ?, daily_last = ?, daily_streak = ?, ads_day = ?, ads_count = ?, ads_last_at = ?, chest_at = ?, earned_day = ?, earned_today = ?, username = ?, username_lower = ?, pass_hash = ? WHERE id = ?`,
       [a.coins, JSON.stringify(a.profile), a.daily_last, a.daily_streak, a.ads_day, a.ads_count, a.ads_last_at, a.chest_at, a.earned_day, a.earned_today, a.username, a.username_lower, a.pass_hash, id]);
@@ -139,7 +167,12 @@ function profileAction(a, body) {
   if (act === "buy") {
     const it = item(body.cat, body.id);
     if (!it) throw new UserError("Unknown item.");
-    if (!owns(p, body.cat, body.id)) { addCoins(a, -it.price, `Bought ${it.name}`, false); p.owned[body.cat + ":" + body.id] = true; }
+    if (!owns(p, body.cat, body.id)) {
+      if (it.price == null) throw new UserError(it.source === "pass" ? "That's a Crown Pass reward." : "That comes with the Starter Pack.");
+      const deal = dealFor(today()), onDeal = deal.cat === body.cat && deal.id === body.id;
+      addCoins(a, -(onDeal ? deal.price : it.price), `Bought ${it.name}${onDeal ? " (deal of the day)" : ""}`, false);
+      p.owned[body.cat + ":" + body.id] = true;
+    }
     if (body.equip !== false) profileAction(a, { action: "equip", cat: body.cat, id: body.id });
   } else if (act === "equip") {
     if (!owns(p, body.cat, body.id)) throw new UserError("You don't own that yet.");
@@ -159,7 +192,8 @@ function profileAction(a, body) {
     p.active = b.id;
   } else if (act === "active") {
     const b = body.id === "custom" ? null : ROSTER.byId(body.id);
-    if (body.id !== "custom" && (!b || (b.price && !p.unlocked[b.id]))) throw new UserError("Unlock that baller first.");
+    const onTrial = p.trial && p.trial.id === body.id && p.trial.until > now();
+    if (body.id !== "custom" && (!b || (b.price && !p.unlocked[b.id] && !onTrial))) throw new UserError("Unlock that baller first.");
     p.active = body.id;
   } else if (act === "name") {
     p.name = cleanName(body.name);
@@ -199,15 +233,19 @@ function prizeFor(mode, info, result, a) {
 }
 
 // ---------- Ads (the browser reports a finished rewarded ad; the server limits how often) ----------
-function useAd(a) {
+function useAd(a, kind) {
   if (a.ads_day !== today()) { a.ads_day = today(); a.ads_count = 0; }
   if (a.ads_count >= REWARDS.adsPerDay) throw new UserError("You've watched the max ads for today — come back tomorrow!", 429);
   if (now() - a.ads_last_at < AD_MIN_GAP_MS) throw new UserError("Hang on a second before the next ad.", 429);
+  const k = a.profile.adk, cap = { coins: REWARDS.adCoinsPerDay, boost: REWARDS.boostsPerDay, trial: REWARDS.trialsPerDay }[kind];
+  if (cap && k[kind] >= cap) throw new UserError("That one's maxed out for today — try the other rewards!", 429);
+  if (cap) k[kind]++;
   a.ads_count++; a.ads_last_at = now();
+  addXp(a, PASS.xp.ad, "ad");
 }
 function chest(a) {
   if (now() < a.chest_at) throw new UserError("The chest is still locked — check back later.", 429);
-  useAd(a);
+  useAd(a, "chest");
   a.chest_at = now() + REWARDS.chestCooldownMs;
   const locked = [];
   for (const cat of ["hairStyle", "hair", "jersey", "shoes", "headband", "extras"]) for (const it of SHOP[cat]) if (it.price > 0 && !a.profile.owned[cat + ":" + it.id]) locked.push([cat, it]);
@@ -219,16 +257,24 @@ function chest(a) {
 }
 
 // ---------- Purchases (called by store.js) ----------
-async function creditPayment(paymentId, accountId, coins) {
+// Applies a paid pack once: coins (2x on the first coin pack), or a one-time offer.
+async function creditPayment(paymentId, accountId, pack) {
   return tx(async (q) => {
-    const ins = await q("INSERT OR IGNORE INTO payments (id, account_id, coins, created) VALUES (?, ?, ?, ?)", [paymentId, accountId, coins, now()]);
-    if (!ins.changes) return 0; // already credited
-    const { rows } = await q("SELECT coins FROM accounts WHERE id = ? FOR UPDATE", [accountId]);
+    const exists = await q("SELECT id FROM payments WHERE id = ?", [paymentId]);
+    if (exists.rows[0]) return 0; // already credited
+    const { rows } = await q("SELECT * FROM accounts WHERE id = ? FOR UPDATE", [accountId]);
     if (!rows[0]) throw new UserError("Account not found.", 404);
-    const bal = rows[0].coins + coins;
-    await q("UPDATE accounts SET coins = ? WHERE id = ?", [bal, accountId]);
-    await q("INSERT INTO ledger (account_id, delta, balance, reason, created) VALUES (?, ?, ?, ?, ?)", [accountId, coins, bal, `Purchase ${paymentId}`, now()]);
-    return coins;
+    const a = { ...rows[0], profile: normalize(JSON.parse(rows[0].profile)), _ledger: [], _events: [] }, p = a.profile;
+    let coins = pack.coins || 0;
+    if (pack.kind === "coins" && !p.flags.firstCoins) { coins *= 2; p.flags.firstCoins = true; } // first coin pack: double
+    if (pack.kind === "starter") { p.flags.starter = true; p.flags.noads = true; p.owned["jersey:founder"] = true; p.owned["headband:founder"] = true; }
+    if (pack.kind === "noads") p.flags.noads = true;
+    if (pack.kind === "pass") p.pass.premium = true;
+    if (coins) addCoins(a, coins, `Purchase ${pack.name}`, false);
+    await q("INSERT INTO payments (id, account_id, coins, created, kind) VALUES (?, ?, ?, ?, ?)", [paymentId, accountId, coins, now(), pack.kind]);
+    await q("UPDATE accounts SET coins = ?, profile = ? WHERE id = ?", [a.coins, JSON.stringify(p), accountId]);
+    for (const l of a._ledger) await q("INSERT INTO ledger (account_id, delta, balance, reason, created) VALUES (?, ?, ?, ?, ?)", [accountId, l.delta, l.balance, l.reason, now()]);
+    return coins || 1;
   });
 }
 
@@ -239,10 +285,14 @@ async function reversePayment(paymentId) {
     const p = rows[0];
     if (!p || p.reversed) return 0;
     await q("UPDATE payments SET reversed = 1 WHERE id = ?", [paymentId]);
-    const acc = (await q("SELECT coins FROM accounts WHERE id = ? FOR UPDATE", [p.account_id])).rows[0];
+    const acc = (await q("SELECT coins, profile FROM accounts WHERE id = ? FOR UPDATE", [p.account_id])).rows[0];
     if (!acc) return 0;
+    const prof = normalize(JSON.parse(acc.profile)); // a refunded offer is taken back too
+    if (p.kind === "starter") { prof.flags.starter = false; prof.flags.noads = false; delete prof.owned["jersey:founder"]; delete prof.owned["headband:founder"]; if (prof.custom.jersey === "founder") prof.custom.jersey = "orange"; if (prof.custom.headband === "founder") prof.custom.headband = "none"; }
+    if (p.kind === "noads") prof.flags.noads = false;
+    if (p.kind === "pass") prof.pass.premium = false;
     const take = Math.min(acc.coins, p.coins), bal = acc.coins - take;
-    await q("UPDATE accounts SET coins = ? WHERE id = ?", [bal, p.account_id]);
+    await q("UPDATE accounts SET coins = ?, profile = ? WHERE id = ?", [bal, JSON.stringify(prof), p.account_id]);
     await q("INSERT INTO ledger (account_id, delta, balance, reason, created) VALUES (?, ?, ?, ?, ?)", [p.account_id, -take, bal, `Refund ${paymentId}`, now()]);
     return take;
   });
@@ -252,7 +302,7 @@ async function reversePayment(paymentId) {
 async function awardKoc(accountId, won, streak) {
   if (!accountId) return null;
   try {
-    const { a } = await mutate(accountId, (a) => addGameCoins(a, won ? REWARDS.koc.win + REWARDS.koc.perStreak * Math.max(0, streak - 1) : REWARDS.koc.loss, won ? (streak > 1 ? `Win · ${streak} in a row` : "Win") : "Good run"));
+    const { a } = await mutate(accountId, (a) => { addGameCoins(a, won ? REWARDS.koc.win + REWARDS.koc.perStreak * Math.max(0, streak - 1) : REWARDS.koc.loss, won ? (streak > 1 ? `Win · ${streak} in a row` : "Win") : "Good run"); addXp(a, won ? PASS.xp.kocWin : PASS.xp.kocLoss, "online"); });
     return { coins: a.coins, events: a._events };
   } catch { return null; }
 }
@@ -261,9 +311,9 @@ async function lookFor(accountId) {
   if (!accountId) return null;
   const { rows } = await run("SELECT profile, username FROM accounts WHERE id = ?", [accountId]);
   if (!rows[0]) return null;
-  const p = JSON.parse(rows[0].profile);
+  const p = normalize(JSON.parse(rows[0].profile));
   const b = p.active !== "custom" && ROSTER.byId(p.active);
-  if (b && (!b.price || p.unlocked[b.id])) return { name: b.name, look: b.look };
+  if (b && (!b.price || p.unlocked[b.id] || (p.trial && p.trial.id === b.id))) return { name: b.name, look: b.look };
   const c = p.custom, pick = (cat, id) => item(cat, id) || SHOP[cat][0], j = pick("jersey", c.jersey), hb = pick("headband", c.headband).color;
   return {
     name: p.name || rows[0].username || "",
@@ -364,6 +414,7 @@ async function handle(req, res, path) {
         if (age < MIN_GAME_MS[t.mode]) { a._events.push({ type: "info", text: "That game was too short to earn coins." }); return 0; }
         const [prize, reason] = prizeFor(t.mode, JSON.parse(t.info), body.result || {}, a);
         const got = addGameCoins(a, prize, reason);
+        addXp(a, body.result && body.result.won ? PASS.xp.win : PASS.xp.loss, "game");
         await q("UPDATE tickets SET prize = ? WHERE id = ?", [got, t.id]);
         return got;
       });
@@ -376,14 +427,41 @@ async function handle(req, res, path) {
         if (!t || !t.finished || !t.prize) throw new UserError("Nothing to double.");
         if (t.doubled) throw new UserError("Already doubled.", 409);
         if (now() - t.finished > 15 * 60000) throw new UserError("Too late to double that one.");
-        useAd(a);
+        useAd(a, "double");
         await q("UPDATE tickets SET doubled = 1 WHERE id = ?", [t.id]);
         return addGameCoins(a, t.prize, "Doubled!");
       });
       return send(res, 200, { ...view(a, a._events), prize: out }), true;
     }
     if (path === "/api/ads/coins" && req.method === "POST") {
-      const { a } = await mutate(id, (a) => { useAd(a); addCoins(a, REWARDS.adCoins, "Thanks for watching!"); });
+      const { a } = await mutate(id, (a) => { useAd(a, "coins"); addCoins(a, REWARDS.adCoins, "Thanks for watching!"); });
+      return send(res, 200, view(a, a._events)), true;
+    }
+    if (path === "/api/ads/boost" && req.method === "POST") { // 30 minutes of double Crown Pass XP
+      const { a } = await mutate(id, (a) => { useAd(a, "boost"); a.profile.boostUntil = Math.max(now(), a.profile.boostUntil) + REWARDS.boostMs; a._events.push({ type: "info", text: "⚡ 2× Crown Pass XP for 30 minutes!" }); });
+      return send(res, 200, view(a, a._events)), true;
+    }
+    if (path === "/api/ads/trial" && req.method === "POST") { // play a locked baller for 20 minutes
+      const { a } = await mutate(id, (a) => {
+        const b = ROSTER.byId(String(body.id || ""));
+        if (!b || !b.price || a.profile.unlocked[b.id]) throw new UserError("Pick a locked baller to try.");
+        useAd(a, "trial");
+        a.profile.trial = { id: b.id, until: now() + REWARDS.trialMs };
+        a.profile.active = b.id;
+        a._events.push({ type: "info", text: `${b.name} is yours for the next 20 minutes. Like them? Unlock them in the Roster.` });
+      });
+      return send(res, 200, view(a, a._events)), true;
+    }
+    if (path === "/api/pass/claim" && req.method === "POST") {
+      const { a } = await mutate(id, (a) => {
+        const p = a.profile, t = parseInt(body.tier, 10), track = body.track === "premium" ? "premium" : "free";
+        if (!(t >= 1 && t <= PASS.tiers)) throw new UserError("Unknown tier.");
+        if (tierOf(p.pass.xp) < t) throw new UserError("Keep playing to reach that tier.");
+        if (track === "premium" && !p.pass.premium) throw new UserError("That's on the premium track.");
+        if (p.pass.claimed[track][t]) throw new UserError("Already claimed.");
+        p.pass.claimed[track][t] = true;
+        grant(p, PASS[track](t), a, `Crown Pass tier ${t}`);
+      });
       return send(res, 200, view(a, a._events)), true;
     }
     if (path === "/api/ads/chest" && req.method === "POST") {
@@ -402,4 +480,4 @@ async function handle(req, res, path) {
   return true;
 }
 
-module.exports = { handle, accountIdFor, creditPayment, reversePayment, awardKoc, lookFor, UserError, run };
+module.exports = { handle, accountIdFor, creditPayment, reversePayment, awardKoc, lookFor, canBuy, UserError, run };

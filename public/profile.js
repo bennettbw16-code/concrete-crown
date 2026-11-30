@@ -2,7 +2,7 @@
 // unlocks, training, rewards); this file shows it, asks the server to change it, and keeps a copy for instant display.
 // Every page shows a coin counter and an account button in the header.
 (function (root) {
-  const { SHOP, TRAIN, STAT_NAMES, REWARDS } = root.CCCatalog;
+  const { SHOP, TRAIN, STAT_NAMES, REWARDS, PASS } = root.CCCatalog;
   const CACHE = "cc-cache";
 
   // ---------- Local copy of the server's view of you ----------
@@ -20,8 +20,15 @@
     delete v.events;
     V = { ...blank(), ...v }; online = true;
     try { localStorage.setItem(CACHE, JSON.stringify(V)); } catch {}
-    for (const e of events) toast(e.type === "earn" ? `+${e.amount} 🪙 · ${e.reason}` : e.text);
+    showEvents(events);
     render();
+  }
+  function showEvents(events) {
+    for (const e of events) {
+      if (e.type === "earn") toast(`+${e.amount} 🪙 · ${e.reason}`);
+      else if (e.type === "xp") toast(`+${e.amount} 👑 Crown Pass XP${e.boosted ? " (2× boost)" : ""}`);
+      else toast(e.text);
+    }
   }
   async function api(path, body) {
     let r;
@@ -50,7 +57,8 @@
     };
   }
   function customStats() { const s = {}; for (const k in STAT_NAMES) s[k] = TRAIN.base + TRAIN.step * (P().train[k] || 0); return s; }
-  const isUnlocked = (id) => { const b = root.CCRoster && root.CCRoster.byId(id); return !!b && (b.price === 0 || !!P().unlocked[id]); };
+  const onTrial = (id) => { const t = P().trial; return !!t && t.id === id && t.until > Date.now(); };
+  const isUnlocked = (id) => { const b = root.CCRoster && root.CCRoster.byId(id); return !!b && (b.price === 0 || !!P().unlocked[id] || onTrial(id)); };
   function active() {
     const b = P().active !== "custom" && root.CCRoster && root.CCRoster.byId(P().active);
     if (b && isUnlocked(b.id)) return { id: b.id, name: b.name, look: b.look, stats: b.stats, roster: true, pos: b.pos };
@@ -77,6 +85,7 @@
   function gameStart(mode, info = {}) { return api("/api/game/start", { mode, info }).then((d) => d.ticket, () => null); }
   async function gameEnd(ticketP, result) {
     const ticket = await ticketP;
+    try { sessionStorage.setItem("cc-played", String((+sessionStorage.getItem("cc-played") || 0) + 1)); } catch {}
     if (!ticket) return { prize: 0, ticket: null };
     try { const d = await api("/api/game/finish", { ticket, result }); return { prize: d.prize || 0, ticket }; } catch { return { prize: 0, ticket }; }
   }
@@ -88,6 +97,26 @@
     const r = await root.CCAds.showRewarded(name);
     if (r !== "viewed") { if (r === "unavailable") toast("No ad available right now — try again in a bit."); return false; }
     return true;
+  }
+  async function adBoost() { if (await watchAd("xp_boost")) await api("/api/ads/boost", {}).catch(() => {}); }
+  async function adTrial(id) { if (await watchAd("baller_trial")) await api("/api/ads/trial", { id }).catch(() => {}); }
+  const claimPass = (tier, track) => api("/api/pass/claim", { tier, track }).then(() => true, () => false);
+  function pass() {
+    const p = P().pass || { xp: 0, premium: false, claimed: { free: {}, premium: {} } };
+    const tier = Math.min(PASS.tiers, Math.floor(p.xp / PASS.xpPerTier));
+    let claimable = 0;
+    for (let t = 1; t <= tier; t++) { if (!p.claimed.free[t]) claimable++; if (p.premium && !p.claimed.premium[t]) claimable++; }
+    return { ...p, tier, into: p.xp % PASS.xpPerTier, claimable, boostUntil: P().boostUntil || 0 };
+  }
+  // A between-games ad before starting the next game: at most every 3 minutes, never for paying players.
+  async function breakThen(fn) {
+    let last = 0; try { last = +localStorage.getItem("cc-int") || 0; } catch {}
+    let played = 0; try { played = +sessionStorage.getItem("cc-played") || 0; } catch {}
+    if (played > 0 && !(P().flags || {}).noads && root.CCAds && Date.now() - last > 180000) { // never before your first game of a visit
+      try { localStorage.setItem("cc-int", String(Date.now())); } catch {}
+      await root.CCAds.interstitial();
+    }
+    fn();
   }
   async function adFreeCoins() { if (await watchAd("free_coins")) await api("/api/ads/coins", {}).catch(() => {}); }
   const chestReady = () => Date.now() >= (V.ads.chestAt || 0);
@@ -132,8 +161,8 @@
     try {
       const before = V.coins, d = await api("/api/store/claim", { session: sid });
       await refresh();
-      const got = d.credited || V.coins - before;
-      toast(got > 0 ? `+${got} 🪙 · Purchase — thank you!` : d.paid ? "Thanks! Your coins are in your wallet." : "Payment is still processing — your coins will appear shortly.");
+      const got = V.coins - before;
+      toast(got > 0 ? `+${got.toLocaleString()} 🪙 · Purchase — thank you!` : d.credited ? "Unlocked — thank you! Enjoy." : d.paid ? "Thanks! It's already in your account." : "Payment is still processing — it'll appear shortly.");
     } catch {}
   }
   async function restore() {
@@ -143,7 +172,7 @@
   // ---------- Header: coins + account ----------
   let pill = null, acctBtn = null;
   function render() {
-    if (pill) pill.querySelector("b").textContent = V.coins.toLocaleString();
+    if (pill) { pill.querySelector("b").textContent = V.coins.toLocaleString(); pill.classList.toggle("has-rewards", pass().claimable > 0); }
     if (acctBtn) { acctBtn.textContent = V.guest ? "👤 Save progress" : `👤 ${V.username}`; acctBtn.classList.toggle("guest", V.guest); }
     root.dispatchEvent(new CustomEvent("cc-profile"));
   }
@@ -240,8 +269,10 @@
     get coins() { return V.coins; }, get online() { return online; },
     active, mods, customLook, customStats, owns, item, buy, equip, train, unlock, isUnlocked, setActive, setName, setNum,
     gameStart, gameEnd, offerDouble, toast, adFreeCoins, adChest, chestReady, adsLeft: () => V.ads.left,
+    adBoost, adTrial, onTrial, claimPass, pass, breakThen, PASS, get deal() { return V.deal; }, get dealEnds() { return V.dealEnds; },
+    get flags() { return P().flags || {}; },
     store, buyPack, claimReturn, restore, refresh, openAccount, accept,
-    serverCoins(msg) { if (typeof msg.coins === "number") { V.coins = msg.coins; render(); } for (const e of msg.events || []) toast(e.type === "earn" ? `+${e.amount} 🪙 · ${e.reason}` : e.text); },
+    serverCoins(msg) { if (typeof msg.coins === "number") { V.coins = msg.coins; render(); } showEvents(msg.events || []); refresh(); },
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountHeader); else mountHeader();

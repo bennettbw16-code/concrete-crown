@@ -357,7 +357,7 @@ function showFinal() {
   if (contest.ticket) CCProfile.gameEnd(contest.ticket, { won: winner === you, scores: contest.myScores }).then((g) => CCProfile.offerDouble(document.querySelector("#final .btn-row"), g));
   performer = winner; excitement = 1;
 }
-$("again").addEventListener("click", () => startContest(false));
+$("again").addEventListener("click", () => CCProfile.breakThen(() => startContest(false)));
 $("start-contest").addEventListener("click", () => startContest(false));
 $("start-practice").addEventListener("click", () => startContest(true));
 

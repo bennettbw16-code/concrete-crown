@@ -28,6 +28,20 @@ Open http://localhost:3000. Under Game Modes:
 - **Rewarded ads**: free coins (10 a day), a mystery chest every 4 hours, and "double your coins" after every game; the server enforces the limits. To show real ads, get approved for Google's H5 Games Ads and put your publisher ID in `AD_CLIENT` at the top of `public/ads.js`. Until then a clearly labelled TEST AD stands in.
 - **Buy coins with real money** (Locker Room → Coins): five packs from $0.99 (500) to $19.99 (15,000) through Stripe Checkout, paid straight into the account. See below.
 
+## Making money
+
+Everything here is honest by design (no paid loot boxes, no fake countdowns, no pay-to-win online): the game has a young audience, and regulators and payment processors come down hard on manipulative designs.
+
+- **Starter Pack** ($1.99, once per account): 2,500 coins + exclusive Founder jersey and headband + no between-game ads.
+- **2× coins on your first coin pack.**
+- **Crown Pass** (`public/catalog.js` → `PASS`): 30 tiers per season, climbed with XP from every game (wins count more) and every rewarded ad. Free track ≈ 3,600 coins; **Premium** ($4.99 per season) adds ≈ 12,200 coins and 4 exclusive items, and unlocks every tier already reached. Change `season`, `name` and `ends` for each new season (a new season id resets everyone's pass).
+- **No Ads** ($2.99, once): removes between-game ads; rewarded ads stay.
+- **Elite cosmetics** (Diamond, Galaxy, Flame, Solid Gold) at 1,200–3,500 coins, plus a **deal of the day** (one item 40% off, same for everyone, ends at midnight UTC).
+- **Rewarded ads**: free coins (10/day), mystery chest (every 4 h), double your game coins, **2× Crown Pass XP for 30 min** (3/day), **try a locked baller for 20 min** (5/day); every rewarded ad also gives pass XP. 20 rewarded ads per day in total.
+- **Between-game ads** play when starting the next game (Rematch / Run it back / next court): never before the first game of a visit, at most once every 3 minutes, never for anyone who bought the Starter Pack or No Ads.
+
+All one-time offers are enforced by the server and taken back if you refund them in Stripe.
+
 ## The database
 
 - **Locally** nothing to set up: accounts are saved in `data/concrete-crown.db` (a SQLite file, ignored by git).

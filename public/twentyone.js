@@ -147,7 +147,7 @@ function showResult(winner) {
   $("result").hidden = false;
 }
 
-$("again").addEventListener("click", () => startGame());
+$("again").addEventListener("click", () => CCProfile.breakThen(() => startGame()));
 $("change").addEventListener("click", () => { stopGame(); openSetup(); });
 $("quit").addEventListener("click", () => { stopGame(); openSetup(); });
 

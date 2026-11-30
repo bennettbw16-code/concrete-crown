@@ -29,11 +29,13 @@
     <section class="lk-main">
       <div class="lk-tabs" role="tablist">
         <button role="tab" data-tab="customize" aria-selected="true">Customize</button>
+        <button role="tab" data-tab="pass" aria-selected="false">Crown Pass <span class="tab-dot" id="pass-dot" hidden></span></button>
         <button role="tab" data-tab="roster" aria-selected="false">Roster</button>
         <button role="tab" data-tab="coins" aria-selected="false">Coins</button>
       </div>
 
       <div class="lk-panel" id="tab-customize">
+        <div class="deal" id="deal"></div>
         <div class="lk-row">
           <label>Name <input id="c-name" maxlength="16" autocomplete="off" placeholder="Your baller name"></label>
           <label>Number <input id="c-num" type="number" min="0" max="99"></label>
@@ -43,6 +45,24 @@
         <h3 class="lk-h">Training</h3>
         <p class="lk-hint">Make your own baller better. Each level adds +3.</p>
         <div class="train" id="train"></div>
+      </div>
+
+      <div class="lk-panel" id="tab-pass" hidden>
+        <div class="pass-head">
+          <div>
+            <p class="eyebrow" id="pass-season"></p>
+            <h2 class="pass-title">Crown Pass</h2>
+            <p class="pass-sub" id="pass-sub"></p>
+          </div>
+          <div class="pass-side">
+            <button class="btn pass-buy" id="pass-buy" hidden></button>
+            <button class="btn btn-ghost btn-small" id="pass-boost">⚡ Watch an ad: 2× XP for 30 min</button>
+            <p class="cc-small" id="boost-left"></p>
+          </div>
+        </div>
+        <div class="pass-bar"><span id="pass-fill"></span><b id="pass-tier"></b></div>
+        <p class="lk-hint">Earn XP by playing any mode (wins count more) and by watching rewarded ads. Every tier has a free reward; Premium adds a second, bigger reward on every tier — including 4 exclusive items.</p>
+        <div class="tiers" id="tiers"></div>
       </div>
 
       <div class="lk-panel" id="tab-roster" hidden>
@@ -57,6 +77,7 @@
 
       <div class="lk-panel" id="tab-coins" hidden>
         <div id="store" hidden>
+          <div class="offers" id="offers"></div>
           <h3 class="lk-h">Buy coins</h3>
           <p class="store-test" id="store-test" hidden>Test mode: use Stripe's test card 4242 4242 4242 4242, any future date, any CVC. No real money moves.</p>
           <div class="packs" id="packs"></div>

@@ -14,14 +14,20 @@ const KEY = process.env.STRIPE_SECRET_KEY || "";
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 const CURRENCY = (process.env.STORE_CURRENCY || "usd").toLowerCase();
 
-// price in cents
+// price in cents. kind: "coins" (repeatable), or one-time offers: "starter", "noads", "pass" (once per season)
+const SPECIALS = [
+  { id: "starter", kind: "starter", coins: 2500, price: 199, name: "Starter Pack", desc: "2,500 coins + exclusive Founder jersey & headband + no between-game ads", oneTime: true },
+  { id: "pass", kind: "pass", coins: 0, price: 499, name: "Crown Pass Premium", desc: "Unlock the premium track this season: 12,000+ coins and 4 exclusive items", oneTime: true },
+  { id: "noads", kind: "noads", coins: 0, price: 299, name: "No Ads", desc: "No more ads between games. Rewarded ads stay, so you can still earn free coins", oneTime: true },
+];
 const PACKS = [
   { id: "p500", coins: 500, price: 99, name: "Handful of coins" },
   { id: "p1200", coins: 1200, price: 199, name: "Pocket full", bonus: "+20% bonus" },
   { id: "p3200", coins: 3200, price: 499, name: "Duffel bag", bonus: "+28% bonus", tag: "Popular" },
   { id: "p7000", coins: 7000, price: 999, name: "Locker full", bonus: "+40% bonus" },
   { id: "p15000", coins: 15000, price: 1999, name: "Vault", bonus: "+50% bonus", tag: "Best value" },
-];
+].map((p) => ({ kind: "coins", ...p }));
+const ALL = [...SPECIALS, ...PACKS];
 
 function form(obj, prefix = "", out = []) { // Stripe wants form encoding with bracketed keys
   for (const [k, v] of Object.entries(obj)) {
@@ -43,9 +49,9 @@ async function stripe(method, path, body) {
 }
 const refunded = (pi) => pi.latest_charge && typeof pi.latest_charge === "object" && pi.latest_charge.refunded;
 async function creditPI(pi) { // pays a succeeded PaymentIntent into its account, once
-  const acct = pi.metadata && pi.metadata.account_id, coins = parseInt(pi.metadata && pi.metadata.coins, 10) || 0;
-  if (!acct || !coins || pi.status !== "succeeded" || refunded(pi)) return 0;
-  return accounts.creditPayment(pi.id, acct, coins);
+  const acct = pi.metadata && pi.metadata.account_id, pack = ALL.find((p) => p.id === (pi.metadata && pi.metadata.pack));
+  if (!acct || !pack || pi.status !== "succeeded" || refunded(pi)) return 0;
+  return accounts.creditPayment(pi.id, acct, pack);
 }
 
 const hits = new Map();
@@ -98,7 +104,7 @@ async function handle(req, res, path) {
     if (req.method === "POST" && req.headers["x-cc"] !== "1") return send(res, 403, { error: "Bad request." }), true;
 
     if (path === "/api/store/packs" && req.method === "GET") {
-      return send(res, 200, { enabled: !!KEY, test: KEY.startsWith("sk_test_"), currency: CURRENCY, packs: PACKS }), true;
+      return send(res, 200, { enabled: !!KEY, test: KEY.startsWith("sk_test_"), currency: CURRENCY, packs: PACKS, specials: SPECIALS }), true;
     }
     if (!KEY) return send(res, 503, { error: "The coin store isn't set up yet." }), true;
     const acct = await accounts.accountIdFor(req);
@@ -106,17 +112,20 @@ async function handle(req, res, path) {
 
     if (path === "/api/store/checkout" && req.method === "POST") {
       let body = {}; try { body = JSON.parse(await readBody(req)); } catch {}
-      const p = PACKS.find((x) => x.id === body.pack);
+      const p = ALL.find((x) => x.id === body.pack);
       if (!p) return send(res, 400, { error: "Unknown pack." }), true;
-      const { rows } = await accounts.run("SELECT username FROM accounts WHERE id = ?", [acct]);
+      const { rows } = await accounts.run("SELECT username, profile FROM accounts WHERE id = ?", [acct]);
       if (!rows[0] || !rows[0].username) return send(res, 403, { error: "Save your account (username + password) before buying, so your coins are never lost.", needAccount: true }), true;
+      if (p.oneTime && !accounts.canBuy(JSON.parse(rows[0].profile), p.kind)) return send(res, 409, { error: "You already have that." }), true;
       const meta = { account_id: acct, coins: String(p.coins), pack: p.id };
       const s = await stripe("POST", "/v1/checkout/sessions", {
         mode: "payment",
-        line_items: { 0: { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.price, product_data: { name: `${p.coins.toLocaleString("en-US")} Concrete Crown coins`, description: p.bonus ? `${p.name} · ${p.bonus}` : p.name } } } },
+        line_items: { 0: { quantity: 1, price_data: { currency: CURRENCY, unit_amount: p.price, product_data: p.kind === "coins"
+          ? { name: `${p.coins.toLocaleString("en-US")} Concrete Crown coins`, description: p.bonus ? `${p.name} · ${p.bonus}` : p.name }
+          : { name: `Concrete Crown · ${p.name}`, description: p.desc } } } },
         client_reference_id: acct,
         metadata: meta,
-        payment_intent_data: { metadata: meta, description: `${p.coins} Concrete Crown coins for ${rows[0].username}` },
+        payment_intent_data: { metadata: meta, description: `${p.kind === "coins" ? p.coins + " coins" : p.name} for ${rows[0].username}` },
         success_url: `${origin(req)}/locker.html?paid={CHECKOUT_SESSION_ID}#coins`,
         cancel_url: `${origin(req)}/locker.html?canceled=1#coins`,
       });
@@ -149,4 +158,4 @@ async function handle(req, res, path) {
   return true;
 }
 
-module.exports = { handle, PACKS };
+module.exports = { handle, PACKS, SPECIALS };

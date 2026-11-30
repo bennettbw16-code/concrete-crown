@@ -96,3 +96,53 @@
 .restore input { padding: 9px 14px; border-radius: 999px; border: 2px solid #444; background: #1c1c1c; color: var(--text); font-family: ui-monospace, monospace; width: 210px; text-transform: uppercase; }
 @media (max-width: 1000px) { .packs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* deal of the day */
+.deal { position: relative; display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #2a1810, #1c1c1c); border: 2px solid var(--orange); border-radius: 14px; padding: 16px 16px 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.deal-tag { position: absolute; top: -10px; left: 14px; background: var(--orange); color: #111; font-size: .65rem; font-weight: 800; letter-spacing: 1px; padding: 2px 10px; border-radius: 999px; }
+.deal-info { flex: 1; min-width: 160px; display: flex; flex-direction: column; }
+.deal-info b { font-family: var(--display); font-weight: 400; font-size: 1.5rem; }
+.deal-info span { color: var(--muted); font-size: .82rem; }
+.deal-info strong { color: var(--yellow); }
+.it-badge { position: absolute; top: 4px; right: 4px; font-size: .55rem; font-weight: 800; letter-spacing: .5px; padding: 1px 5px; border-radius: 4px; background: linear-gradient(135deg, #b9f2ff, #7c4dff); color: #111; }
+.it-badge.excl { background: var(--yellow); }
+.it-badge.deal { background: var(--orange); }
+.it .pr s { color: var(--muted); }
+.tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); vertical-align: middle; margin-left: 4px; }
+.trial-btn { width: 100%; margin-top: -2px; }
+
+/* crown pass */
+.pass-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; }
+.pass-title { font-size: 2.6rem; }
+.pass-sub { color: var(--muted); font-size: .88rem; max-width: 460px; }
+.pass-side { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: 220px; }
+.pass-buy { background: linear-gradient(135deg, #ffd23f, #ff9800); color: #111; }
+.pass-bar { position: relative; height: 26px; background: #262626; border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.pass-bar span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff6b1a, #ffd23f); }
+.pass-bar b { position: relative; display: block; text-align: center; line-height: 26px; font-size: .78rem; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.tiers { display: grid; gap: 6px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+.tier { display: grid; grid-template-columns: 42px 1fr 1fr; gap: 6px; align-items: stretch; opacity: .6; }
+.tier.reached, .tier.next { opacity: 1; }
+.tier.next .tier-n { background: var(--orange); color: #111; }
+.tier-n { display: grid; place-items: center; font-family: var(--display); font-size: 1.3rem; background: #2a2a2a; border-radius: 10px; }
+.tier.reached .tier-n { background: var(--yellow); color: #111; }
+.rw { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; background: var(--card); border: 1px solid #2e2e2e; border-radius: 10px; padding: 8px 10px; }
+.rw.premium { background: linear-gradient(135deg, #2a2210, var(--card)); border-color: #4a3c12; }
+.rw.item { border-color: var(--yellow); }
+.rw-label { font-size: .62rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.rw-what { font-weight: 800; font-size: .85rem; grid-column: 1; }
+.rw .btn { grid-column: 2; grid-row: 1 / span 2; padding: 6px 12px; font-size: .72rem; }
+
+/* offers */
+.offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.offer { position: relative; border-radius: 14px; padding: 20px 16px 14px; display: flex; flex-direction: column; gap: 8px; border: 2px solid #444; background: var(--card); }
+.offer.starter { border-color: var(--yellow); background: linear-gradient(160deg, #3a2c08, #1c1c1c 70%); }
+.offer.pass { border-color: #ff9800; background: linear-gradient(160deg, #3a1f08, #1c1c1c 70%); }
+.offer-tag { position: absolute; top: -10px; left: 14px; background: var(--yellow); color: #111; font-size: .6rem; font-weight: 800; letter-spacing: 1px; padding: 2px 10px; border-radius: 999px; }
+.offer h4 { font-family: var(--display); font-weight: 400; font-size: 1.6rem; }
+.offer p { color: var(--muted); font-size: .82rem; flex: 1; }
+.first2x { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); font-size: .55rem; font-weight: 800; color: var(--green); letter-spacing: .5px; white-space: nowrap; }
+.pack { padding-top: 24px; }
+@media (max-width: 560px) { .tier { grid-template-columns: 34px 1fr; } .tier .rw.premium { grid-column: 2; } }
+.tab-dot[hidden] { display: none; }
+.rw .btn:disabled { opacity: .35; cursor: default; box-shadow: none; transform: none; }
